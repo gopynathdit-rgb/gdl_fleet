@@ -187,8 +187,8 @@
    "fieldtype": "Link",
    "options": "Fleet Vehicle Type",
    "label": "Required Vehicle Type",
-   "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "description": "The type wanted, where it matters. Leave it blank to be offered every vehicle free at the site."
   },
   {
    "fieldname": "sec_schedule",
@@ -279,7 +279,7 @@
   },
   {
    "fieldname": "sec_journey_2",
-   "fieldtype": "Section Break"
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "additional_stops",
@@ -337,7 +337,7 @@
   },
   {
    "fieldname": "sec_alloc_2",
-   "fieldtype": "Section Break"
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "assignment_remarks",
@@ -355,7 +355,8 @@
   {
    "fieldname": "sec_status",
    "fieldtype": "Section Break",
-   "label": "Status"
+   "label": "Status",
+   "collapsible": 1
   },
   {
    "fieldname": "status",

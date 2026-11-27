@@ -18,8 +18,31 @@ frappe.ui.form.on("Movement Order Request", {
 				to_datetime: frm.doc.to_datetime,
 				vehicle_type: frm.doc.vehicle_type,
 				exclude: frm.doc.name,
+				// GDL: "available vehicles should be filtered according to
+				// the selected location/site."
+				site: frm.doc.site,
 			},
 		}));
+	},
+
+	onload(frm) {
+		// GDL: "Site and Cost Center to be auto picked while creating the MO
+		// request." Only on a new request, and only into blanks - an amended
+		// or duplicated request keeps what it came with.
+		if (!frm.is_new()) return;
+		if (frm.doc.site && frm.doc.cost_center) return;
+
+		frappe.call({
+			method:
+				"gdl_fleet_extension.gdl_fleet.doctype.movement_order_request.movement_order_request.get_request_defaults",
+			callback(r) {
+				if (!r.message) return;
+				if (!frm.doc.site && r.message.site) frm.set_value("site", r.message.site);
+				if (!frm.doc.cost_center && r.message.cost_center) {
+					frm.set_value("cost_center", r.message.cost_center);
+				}
+			},
+		});
 	},
 
 	refresh(frm) {
@@ -41,6 +64,7 @@ frappe.ui.form.on("Movement Order Request", {
 				to_datetime: frm.doc.to_datetime,
 				vehicle_type: frm.doc.vehicle_type,
 				exclude: frm.doc.name,
+				site: frm.doc.site,
 			},
 			callback(r) {
 				const rows = r.message || [];
@@ -48,9 +72,10 @@ frappe.ui.form.on("Movement Order Request", {
 					frappe.msgprint({
 						title: __("No Vehicles Available"),
 						message: __(
-							"No {0} is free between {1} and {2}.",
+							"No {0} is free at {1} between {2} and {3}.",
 							[
 								frm.doc.vehicle_type || __("vehicle"),
+								frm.doc.site || __("any site"),
 								frappe.datetime.str_to_user(frm.doc.from_datetime),
 								frappe.datetime.str_to_user(frm.doc.to_datetime),
 							]

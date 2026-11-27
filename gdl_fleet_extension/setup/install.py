@@ -11,6 +11,7 @@ from gdl_fleet_extension.setup.maintenance_fields import setup_maintenance_custo
 from gdl_fleet_extension.setup.notifications import create_notifications
 from gdl_fleet_extension.setup.people_display import setup_people_display
 from gdl_fleet_extension.setup.roles import create_roles
+from gdl_fleet_extension.setup.signature_fields import setup_signature_fields
 from gdl_fleet_extension.setup.sites import create_site_locations
 from gdl_fleet_extension.setup.pol_accounting_fields import setup_pol_accounting_fields
 from gdl_fleet_extension.setup.desktop_icon import setup_desktop_icon
@@ -53,6 +54,7 @@ def setup():
 	setup_vehicle_log_customisations()
 	setup_maintenance_customisations()
 	setup_driver_customisations()
+	setup_signature_fields()
 	backfill_vehicle_ids()
 	# Phase 3: Vehicle as an Accounting Dimension. Guarded and idempotent - the
 	# heavy field sync only runs when the dimension or its fields are missing.

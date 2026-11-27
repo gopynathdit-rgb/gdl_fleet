@@ -32,6 +32,7 @@ class MovementOrder(Document):
 		self.validate_location_approver()
 		self.validate_departure_odometer()
 		self.sync_status()
+		self.record_approval()
 
 	def before_update_after_submit(self):
 		"""Vehicle and driver may be changed after approval, so re-check then too."""
@@ -43,6 +44,28 @@ class MovementOrder(Document):
 		# so this check only ever runs here in practice.
 		self.validate_departure_odometer()
 		self.sync_status()
+		self.record_approval()
+
+	def record_approval(self):
+		"""Remember who approved this order, for the printed sign-off.
+
+		GDL asked the print to carry the approver's name, designation and
+		signature. None of that can be worked out at print time: the workflow
+		leaves a state behind, not a person. So it is captured the moment the
+		order reaches an approved state - which, because approval happens after
+		submission, means this has to run from before_update_after_submit too.
+
+		Written once. A later edit by somebody else does not rewrite who
+		approved it.
+		"""
+		if self.status not in ("Approved", "Dispatched", "Completed"):
+			return
+
+		if not self.approved_by:
+			self.approved_by = frappe.session.user
+
+		if self.approved_by and not self.approved_by_designation:
+			self.approved_by_designation = designation_for_user(self.approved_by)
 
 	def validate_departure_odometer(self):
 		"""The reading taken as the vehicle leaves.
@@ -258,6 +281,20 @@ class MovementOrder(Document):
 
 
 # ----------------------------------------------------------------------
+def designation_for_user(user: str | None) -> str | None:
+	"""The designation on this user's Employee record, where they have one.
+
+	Server-side only: record_approval and the print format are the callers,
+	and neither needs an API route.
+	"""
+	if not user:
+		return None
+	employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
+	if not employee:
+		return None
+	return frappe.db.get_value("Employee", employee, "designation")
+
+
 @frappe.whitelist()
 def make_movement_order(source_name: str):
 	"""Raise a Movement Order from an ACCEPTED Movement Order Request."""

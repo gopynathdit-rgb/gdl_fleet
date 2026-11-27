@@ -76,6 +76,11 @@ doc_events = {
 		"on_submit": "gdl_fleet_extension.overrides.asset_maintenance.asset_repair_on_submit",
 		"on_cancel": "gdl_fleet_extension.overrides.asset_maintenance.asset_repair_on_cancel",
 	},
+	# The quick entry dialog saves server-side, so the login can only be
+	# filled in from here - a form script would never run.
+	"Driver": {
+		"validate": "gdl_fleet_extension.overrides.driver.validate",
+	},
 }
 
 # ---------------------------------------------------------------------------
@@ -84,6 +89,7 @@ doc_events = {
 doctype_js = {
 	"Asset Maintenance Log": "public/js/asset_maintenance_log.js",
 	"Vehicle Log": "public/js/vehicle_log.js",
+	"Driver": "public/js/driver.js",
 }
 
 
@@ -100,6 +106,7 @@ doctype_js = {
 jinja = {
 	"methods": [
 		"gdl_fleet_extension.utils.branding.company_logo_data_uri",
+		"gdl_fleet_extension.utils.branding.image_data_uri",
 	],
 }
 

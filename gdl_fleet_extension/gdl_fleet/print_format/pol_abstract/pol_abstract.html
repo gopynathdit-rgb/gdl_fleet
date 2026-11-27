@@ -182,6 +182,11 @@
 		</tr>
 	</table>
 
+	{%- set submitter_employee = frappe.db.get_value("Employee", {"user_id": doc.submitted_by}, "name") if doc.submitted_by else None -%}
+	{%- set submitter_designation = frappe.db.get_value("Employee", submitter_employee, "designation") if submitter_employee else None -%}
+	{%- set submitter_site = doc.site or (frappe.db.get_value("Vehicle", doc.vehicle, "site") if doc.get("vehicle") else None) -%}
+	{%- set submitted_by_role = ((submitter_designation or "") ~ (", " if submitter_designation and submitter_site else "") ~ (submitter_site or "")) or None -%}
+
 	<table class="pol-signoff">
 		<tr>
 			<td>Submitted By:</td>
@@ -191,9 +196,13 @@
 			<td>{{ frappe.db.get_value("User", doc.submitted_by, "full_name") or doc.submitted_by or "" }}</td>
 			<td>{{ frappe.db.get_value("User", doc.approved_by, "full_name") or doc.approved_by or "" }}</td>
 		</tr>
+		{#- GDL: Submitted by is no longer "Driver" - the abstract is raised by
+		    the Farm Head, so it carries that person's own designation and the
+		    location they sit at. Approved by is the MTO, not Head-HR. A
+		    designation typed on the document still wins over both. -#}
 		<tr class="pol-designation">
-			<td>{{ doc.submitted_by_designation or "Driver" }}</td>
-			<td>{{ doc.approved_by_designation or "Head-HR" }}</td>
+			<td>{{ doc.submitted_by_designation or submitted_by_role or "" }}</td>
+			<td>{{ doc.approved_by_designation or "MTO" }}</td>
 		</tr>
 	</table>
 

@@ -177,6 +177,12 @@ VEHICLE_LOG_PROPERTY_SETTERS = [
 	("Vehicle Log", "odometer", "label", "Closing Odometer", "Data"),
 	("Vehicle Log", "last_odometer", "label", "Vehicle Current Odometer", "Data"),
 	("Vehicle Log", None, "search_fields", "license_plate,employee,date,odometer", "Data"),
+	# GDL: "Make the Employee field from the Vehicle Log - Not mandatory."
+	# hrms fetches it from the vehicle's responsible employee and marks it
+	# required; a vehicle with nobody against it then could not be logged at
+	# all. hrms itself only reads the field when an Expense Claim is raised
+	# from the log, which is optional anyway.
+	("Vehicle Log", "employee", "reqd", "0", "Check"),
 ]
 
 

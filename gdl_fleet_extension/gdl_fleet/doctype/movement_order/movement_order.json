@@ -12,17 +12,19 @@
   "movement_order_request",
   "vehicle",
   "driver",
-  "driver_assignment",
-  "driver_employee",
-  "driver_license_no",
+  "driven_by_employee",
   "col_head_1",
   "departure_datetime",
   "departure_odometer",
   "expected_return",
   "department",
   "site",
-  "vehicle_type",
   "requested_by",
+  "sec_driver_detail",
+  "driver_assignment",
+  "driver_employee",
+  "driver_license_no",
+  "vehicle_type",
   "sec_journey",
   "from_location",
   "destination",
@@ -37,6 +39,8 @@
   "workflow_state",
   "col_status_1",
   "remarks",
+  "approved_by",
+  "approved_by_designation",
   "amended_from"
  ],
  "fields": [
@@ -74,11 +78,17 @@
    "fieldtype": "Link",
    "options": "Driver",
    "label": "Driver",
-   "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
    "allow_on_submit": 1,
-   "description": "Fetched from the active Driver Assignment. An authorised user may select a temporary driver."
+   "description": "Filled from the vehicle's live Driver Assignment for the departure date. Change it, or leave it blank where an employee drives."
+  },
+  {
+   "description": "Where an employee drives the vehicle themselves rather than a registered driver. Leave the Driver blank in that case.",
+   "fieldname": "driven_by_employee",
+   "fieldtype": "Link",
+   "label": "Driven by (Employee)",
+   "options": "Employee"
   },
   {
    "fieldname": "driver_assignment",
@@ -176,7 +186,8 @@
   {
    "fieldname": "sec_status",
    "fieldtype": "Section Break",
-   "label": "Status"
+   "label": "Status",
+   "collapsible": 1
   },
   {
    "fieldname": "status",
@@ -209,6 +220,25 @@
    "fieldtype": "Small Text",
    "label": "Remarks",
    "allow_on_submit": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "The person who approved this order. Filled when the order reaches Approved, and printed on the sign-off.",
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "Taken from the approver's Employee record.",
+   "fieldname": "approved_by_designation",
+   "fieldtype": "Data",
+   "label": "Approver's Designation",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "amended_from",
@@ -250,6 +280,12 @@
    "label": "Vehicle Type Required",
    "read_only": 1,
    "description": "The type the requester asked for, carried from the request."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_driver_detail",
+   "fieldtype": "Section Break",
+   "label": "Driver and Vehicle Details"
   }
  ],
  "is_submittable": 1,

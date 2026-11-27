@@ -122,12 +122,29 @@
 	    centred each line inside whatever space a 45% left padding left over,
 	    so the two lines - being different lengths - started in different
 	    places and the block read as ragged. They share a left edge now. -#}
+	{#- GDL asked the sign-off to carry the approver's name, designation and
+	    electronic signature. None of it can be derived at print time - the
+	    workflow leaves a state behind, not a person - so Movement Order
+	    records approved_by when the order reaches Approved, and this reads it.
+	    An order not yet approved prints the blank line it always did. -#}
+	{%- set approver_employee = frappe.db.get_value("Employee", {"user_id": doc.approved_by}, "name") if doc.approved_by else None -%}
+	{%- set approver_name = frappe.db.get_value("User", doc.approved_by, "full_name") if doc.approved_by else None -%}
+	{%- set approver_designation = doc.approved_by_designation
+	        or (frappe.db.get_value("Employee", approver_employee, "designation") if approver_employee else None) -%}
+	{%- set approver_signature = gdl_fleet_extension.utils.branding.image_data_uri(
+	        frappe.db.get_value("Employee", approver_employee, "gdl_signature")) if approver_employee else None -%}
+
 	<table class="mo-signoff">
 		<tr>
 			<td class="mo-signoff-gap"></td>
 			<td class="mo-signoff-block">
+				{% if approver_signature %}<img class="mo-sign-img" src="{{ approver_signature }}">
+				{% else %}<div class="mo-sign-space"></div>{% endif %}
+				<div class="mo-sign-rule"></div>
 				<div>Signature (with name and designation)</div>
 				<div>of Authorising Officer</div>
+				{% if approver_name %}<div class="mo-sign-name">{{ approver_name }}</div>{% endif %}
+				{% if approver_designation %}<div>{{ approver_designation }}</div>{% endif %}
 			</td>
 		</tr>
 	</table>
@@ -205,4 +222,10 @@
 	.mo-signoff td { border: 0; padding: 0; vertical-align: top; }
 	.mo-signoff .mo-signoff-gap { width: 52%; }
 	.mo-signoff .mo-signoff-block { text-align: left; white-space: nowrap; }
+	.mo-signoff .mo-sign-img { max-height: 46px; max-width: 190px; display: block; }
+	/* Keeps the rule where the image would have put it, so an order with no
+	   signature on file still prints a line to sign on. */
+	.mo-signoff .mo-sign-space { height: 46px; }
+	.mo-signoff .mo-sign-rule { border-top: 1px solid #000; width: 190px; margin-bottom: 3px; }
+	.mo-signoff .mo-sign-name { margin-top: 5px; font-weight: bold; }
 </style>

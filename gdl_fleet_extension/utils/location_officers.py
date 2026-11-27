@@ -185,6 +185,30 @@ def sites_for_user(user: str | None = None) -> list[str] | None:
 	return expand_sites(own)
 
 
+def home_site_for_user(user: str | None = None) -> str | None:
+	"""The one location this user sits at, or None when it is not just one.
+
+	Deliberately different from sites_for_user: that answers "which sites may
+	this person draw a vehicle from", and expands a group into every depot
+	inside it. This answers "where is this person", which is a single place or
+	nothing - a default worth filling in. Guessing when there are two would be
+	worse than leaving it blank.
+	"""
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return None
+
+	own = [row.location for row in get_officers() if row.mto == user and row.location]
+	if not own:
+		own = frappe.get_all(
+			"User Permission",
+			filters={"user": user, "allow": "Location"},
+			pluck="for_value",
+		)
+
+	return own[0] if len(own) == 1 else None
+
+
 def expand_sites(sites: list[str]) -> list[str]:
 	"""A group location stands for the sites beneath it.
 

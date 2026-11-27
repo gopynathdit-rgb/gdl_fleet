@@ -48,6 +48,29 @@ def company_logo_data_uri(company: str | None) -> str | None:
 	return f"data:{content_type};base64,{encoded}"
 
 
+def image_data_uri(url: str | None) -> str | None:
+	"""Embed any stored image the same way the logo is embedded.
+
+	Same reasoning as company_logo_data_uri: wkhtmltopdf cannot fetch a
+	/files URL back off the site, so a linked signature prints as an empty
+	box. Shares _local_path, so it is bound by the same site-folder check.
+	"""
+	if not url:
+		return None
+
+	path = _local_path(url)
+	if not path or not os.path.isfile(path):
+		return None
+
+	if os.path.getsize(path) > MAX_BYTES:
+		return None
+
+	content_type = mimetypes.guess_type(path)[0] or "image/png"
+	with open(path, "rb") as f:
+		encoded = base64.b64encode(f.read()).decode()
+	return f"data:{content_type};base64,{encoded}"
+
+
 def _local_path(url: str) -> str | None:
 	"""Where a /files or /private/files URL actually lives on disk.
 

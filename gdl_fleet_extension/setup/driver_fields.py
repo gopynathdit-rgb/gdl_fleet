@@ -10,7 +10,7 @@ vehicle are added.
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-from gdl_fleet_extension.setup.vehicle_fields import GDL_MODULE
+from gdl_fleet_extension.setup.vehicle_fields import GDL_MODULE, upsert_property_setter
 
 DRIVER_CUSTOM_FIELDS = {
 	"Driver": [
@@ -28,6 +28,8 @@ DRIVER_CUSTOM_FIELDS = {
 			"insert_after": "gdl_fleet_section",
 			"in_standard_filter": 1,
 			"in_list_view": 1,
+			# GDL: "Show Employee, site in quick selection."
+			"allow_in_quick_entry": 1,
 			"description": "Standard ERPNext Location is the GDL site master.",
 		},
 		{
@@ -74,12 +76,24 @@ DRIVER_CUSTOM_FIELDS = {
 }
 
 
+# erpnext ships Driver with only Transporter offered in the quick entry
+# dialog, so a driver created from a Link field had to be reopened to say who
+# they are. Employee is the one that matters: the login is filled from it.
+DRIVER_PROPERTY_SETTERS = [
+	("Driver", "employee", "allow_in_quick_entry", "1", "Check"),
+]
+
+
 def setup_driver_customisations():
 	fields = {
 		doctype: [dict(df, module=GDL_MODULE) for df in dfs]
 		for doctype, dfs in DRIVER_CUSTOM_FIELDS.items()
 	}
 	create_custom_fields(fields, ignore_validate=True, update=True)
+
+	for doctype, fieldname, prop, value, property_type in DRIVER_PROPERTY_SETTERS:
+		upsert_property_setter(doctype, fieldname, prop, value, property_type)
+
 	refresh_current_vehicle_on_drivers()
 
 	frappe.clear_cache(doctype="Driver")

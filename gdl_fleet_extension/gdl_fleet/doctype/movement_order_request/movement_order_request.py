@@ -15,7 +15,11 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, nowdate
 
-from gdl_fleet_extension.utils.location_officers import sites_for_user
+from gdl_fleet_extension.utils.location_officers import (
+	expand_sites,
+	home_site_for_user,
+	sites_for_user,
+)
 
 # A request in one of these states occupies the vehicle.
 #
@@ -37,6 +41,7 @@ UNASSIGNABLE_VEHICLE_STATUSES = ("Under Maintenance", "Unavailable", "Disposed")
 
 class MovementOrderRequest(Document):
 	def validate(self):
+		self.set_default_dimensions()
 		self.set_schedule()
 		self.validate_schedule()
 		self.validate_passenger_count()
@@ -68,6 +73,27 @@ class MovementOrderRequest(Document):
 		# Cancellation keeps the document and its version history; it never deletes.
 		self.status = "Cancelled"
 		self.db_set("status", "Cancelled")
+
+	# ------------------------------------------------------------------
+	# Defaults
+	# ------------------------------------------------------------------
+	def set_default_dimensions(self):
+		"""Fill Site and Cost Center on a request that has not said otherwise.
+
+		GDL: "Site and Cost Center to be auto picked while creating the MO
+		request." Both only ever fill a blank, so a request raised for another
+		site keeps what was typed.
+
+		The form fills these in as the page opens (get_request_defaults), which
+		is where a requester actually sees them. This is the guarantee behind
+		it, for the API, for imports, and for a form opened before the fields
+		were configured.
+		"""
+		if not self.site:
+			self.site = home_site_for_user(self.requester or frappe.session.user)
+
+		if not self.cost_center:
+			self.cost_center = default_cost_center()
 
 	# ------------------------------------------------------------------
 	# Schedule
@@ -348,6 +374,59 @@ class MovementOrderRequest(Document):
 # ----------------------------------------------------------------------
 # Availability API (rule 6) - used by the Check Availability button
 # ----------------------------------------------------------------------
+def site_filter(site=None) -> list[str] | None:
+	"""Which sites' vehicles may be offered.
+
+	GDL: "available vehicles should be filtered according to the selected
+	location/site." Two rules, and the narrower one wins:
+
+	  * the site chosen on the request - a trip from Gelephu is served by
+	    Gelephu's fleet, whoever is looking;
+	  * the sites this user may draw on at all (sites_for_user).
+
+	None means no restriction, which is what an unmapped user and an
+	unanswered site both give. A group site stands for the depots inside it.
+	"""
+	allowed = sites_for_user()
+
+	if not site:
+		return allowed
+
+	chosen = expand_sites([site])
+	if allowed is None:
+		return chosen
+
+	# Both apply, so the answer is what they have in common. An empty result is
+	# a real answer - this user draws on no vehicle at that site.
+	return [s for s in chosen if s in set(allowed)]
+
+
+def default_cost_center() -> str | None:
+	"""The company's own default cost centre, or nothing."""
+	company = (
+		frappe.defaults.get_user_default("Company")
+		or frappe.db.get_single_value("Global Defaults", "default_company")
+	)
+	if not company:
+		return None
+	return frappe.db.get_value("Company", company, "cost_center")
+
+
+@frappe.whitelist()
+def get_request_defaults() -> dict:
+	"""Site and Cost Center for a request that is being opened.
+
+	The form asks for these as the page loads so the requester sees them
+	filled in, rather than finding out what was assumed after saving.
+	set_default_dimensions applies the same two values on the server.
+	"""
+	frappe.has_permission("Movement Order Request", "create", throw=True)
+	return {
+		"site": home_site_for_user(),
+		"cost_center": default_cost_center(),
+	}
+
+
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def assignable_vehicle_query(doctype, txt, searchfield, start, page_len, filters):
@@ -365,12 +444,14 @@ def assignable_vehicle_query(doctype, txt, searchfield, start, page_len, filters
 	rows = (
 		get_available_vehicles(window[0], window[1],
 		                       vehicle_type=(filters or {}).get("vehicle_type"),
-		                       exclude=(filters or {}).get("exclude"))
+		                       exclude=(filters or {}).get("exclude"),
+		                       site=(filters or {}).get("site"))
 		if all(window)
 		# Before the schedule is filled in there is no window to test against.
-		# Fall back to every assignable vehicle at the user's own sites rather
+		# Fall back to every assignable vehicle at the request's site rather
 		# than an empty dropdown with no explanation.
-		else assignable_vehicles((filters or {}).get("vehicle_type"))
+		else assignable_vehicles((filters or {}).get("vehicle_type"),
+		                         site=(filters or {}).get("site"))
 	)
 
 	if txt:
@@ -387,13 +468,13 @@ def assignable_vehicle_query(doctype, txt, searchfield, start, page_len, filters
 	]
 
 
-def assignable_vehicles(vehicle_type=None) -> list[dict]:
+def assignable_vehicles(vehicle_type=None, site=None) -> list[dict]:
 	"""Every vehicle this user could be assigned, ignoring the clock."""
 	filters = {"vehicle_status": ("not in", UNASSIGNABLE_VEHICLE_STATUSES)}
 	if vehicle_type:
 		filters["vehicle_type"] = vehicle_type
 
-	allowed = sites_for_user()
+	allowed = site_filter(site)
 	if allowed is not None:
 		filters["site"] = ("in", allowed)
 
@@ -406,7 +487,8 @@ def assignable_vehicles(vehicle_type=None) -> list[dict]:
 
 
 @frappe.whitelist()
-def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclude=None) -> list[dict]:
+def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclude=None,
+                           site=None) -> list[dict]:
 	"""Standard Vehicles that are free for the whole requested period.
 
 	The datetimes arrive as strings from the desk and as datetime objects from
@@ -427,9 +509,9 @@ def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclud
 	if vehicle_type:
 		filters["vehicle_type"] = vehicle_type
 
-	# A location's people are offered that location's fleet. The head office
-	# MTO and the administrator seats are not restricted - see sites_for_user.
-	allowed = sites_for_user()
+	# A location's people are offered that location's fleet, and a request that
+	# names a site is served by that site - see site_filter.
+	allowed = site_filter(site)
 	if allowed is not None:
 		filters["site"] = ("in", allowed)
 

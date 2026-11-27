@@ -371,8 +371,8 @@
    "fieldname": "submitted_by_designation",
    "fieldtype": "Data",
    "label": "Submitted By Designation",
-   "default": "Driver",
-   "hidden": 1
+   "hidden": 1,
+   "description": "Left blank to print the submitter's own designation and location. Type one here to override it."
   },
   {
    "fieldname": "col_app_1",
@@ -392,7 +392,7 @@
    "fieldname": "approved_by_designation",
    "fieldtype": "Data",
    "label": "Approved By Designation",
-   "default": "Head-HR",
+   "default": "MTO",
    "hidden": 1
   },
   {
