@@ -58,14 +58,6 @@ frappe.ui.form.on("Movement Order", {
 		});
 	},
 
-	vehicle(frm) {
-		fill_assigned_driver(frm);
-	},
-
-	departure_datetime(frm) {
-		fill_assigned_driver(frm);
-	},
-
 	driver(frm) {
 		if (!frm.doc.driver) return;
 		frappe.db.get_value("Driver", frm.doc.driver, "employee").then((r) => {
@@ -79,34 +71,3 @@ frappe.ui.form.on("Movement Order", {
 		});
 	},
 });
-
-function fill_assigned_driver(frm) {
-	// GDL: "IF Driver is assigned on that particular date, Driver should
-	// show.. And should be able to change it."
-	//
-	// The server does this on save as well, but a mandatory Driver used to
-	// stop the save before it ever ran - frappe checks mandatory fields in the
-	// browser. The field is optional now, and this fills it in as soon as the
-	// vehicle and the departure are known, so the assignment is visible and
-	// can be overridden before anyone saves.
-	if (!frm.doc.vehicle || !frm.doc.departure_datetime) return;
-	if (frm.doc.driver) return;
-
-	const vehicle = frm.doc.vehicle;
-	const departure = frm.doc.departure_datetime;
-
-	frappe.call({
-		method: "gdl_fleet_extension.gdl_fleet.doctype.driver_assignment.driver_assignment.get_active_driver",
-		args: { vehicle, on_date: departure.split(" ")[0] },
-	}).then((r) => {
-		// A slow reply must not land on a form that has moved on.
-		if (frm.doc.vehicle !== vehicle || frm.doc.departure_datetime !== departure) return;
-		if (frm.doc.driver || !r.message) return;
-		frm.set_value("driver", r.message);
-		frappe.show_alert({
-			message: __("Driver {0} is assigned to {1} on that date. Change it if somebody else is going.",
-				[r.message, vehicle]),
-			indicator: "blue",
-		});
-	});
-}

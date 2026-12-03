@@ -34,8 +34,8 @@ class TestTheEmployeeListIsNotFiltered(IntegrationTestCase):
 		"""It only wins because it loads after HRMS's."""
 		from gdl_fleet_extension import hooks
 
-		self.assertEqual(hooks.doctype_js.get("Vehicle Log"),
-		                 "public/js/vehicle_log.js")
+		self.assertIn("public/js/vehicle_log.js",
+		              hooks.doctype_js.get("Vehicle Log"))
 
 	def test_it_clears_the_employee_query(self):
 		self.assertRegex(script(), r'set_query\(\s*"employee"',
@@ -55,16 +55,9 @@ class TestTheEmployeeListIsNotFiltered(IntegrationTestCase):
 
 class TestTheDriverIsFilledIn(IntegrationTestCase):
 	"""The server already fills the driver on save. The form has to show it
-	as soon as the vehicle is chosen, or the field looks broken."""
-
-	def test_the_script_asks_for_the_active_driver(self):
-		self.assertIn("get_active_driver", script(),
-		              "the form never looks the driver up")
-
-	def test_it_does_not_overwrite_a_driver_already_chosen(self):
-		body = script()
-		self.assertIn("frm.doc.driver", body,
-		              "the form would overwrite a driver somebody picked")
+	as soon as the vehicle is chosen, or the field looks broken - that half is
+	driver_autofill.js now, and test_driver_autofill covers it.
+	"""
 
 	def test_the_server_still_fills_it_on_save(self):
 		"""The browser is a convenience; this is the rule."""

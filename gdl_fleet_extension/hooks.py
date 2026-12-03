@@ -86,10 +86,19 @@ doc_events = {
 # ---------------------------------------------------------------------------
 # Form scripts on STANDARD DocTypes
 # ---------------------------------------------------------------------------
+# driver_autofill.js is the same rule on every form that carries a Vehicle and
+# a Driver: choosing the vehicle shows the driver assigned to it on that date.
+# It registers itself once, whichever of these forms is opened first.
+DRIVER_AUTOFILL = "public/js/driver_autofill.js"
+
 doctype_js = {
 	"Asset Maintenance Log": "public/js/asset_maintenance_log.js",
-	"Vehicle Log": "public/js/vehicle_log.js",
+	"Vehicle Log": ["public/js/vehicle_log.js", DRIVER_AUTOFILL],
 	"Driver": "public/js/driver.js",
+	"Movement Order": DRIVER_AUTOFILL,
+	"Movement Order Request": DRIVER_AUTOFILL,
+	"POL Abstract": DRIVER_AUTOFILL,
+	"Fleet Part Issue": DRIVER_AUTOFILL,
 }
 
 
