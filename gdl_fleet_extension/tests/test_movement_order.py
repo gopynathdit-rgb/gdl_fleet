@@ -112,8 +112,18 @@ class TestMovementOrder(IntegrationTestCase):
 		doc = self.make_order(driver=relief)
 		self.assertEqual(doc.driver, relief)
 
-	def test_driver_is_mandatory(self):
-		self.assertTrue(frappe.get_meta("Movement Order").get_field("driver").reqd)
+	def test_driver_is_optional(self):
+		"""GDL: "Make the Driver field optional (not mandatory)."
+
+		An employee often drives themselves, and the driver is not always
+		known when the order is raised. This test asserted the opposite until
+		GDL asked for it, and failed from the day the field was freed.
+		"""
+		self.assertFalse(frappe.get_meta("Movement Order").get_field("driver").reqd)
+
+	def test_an_order_can_be_raised_with_no_driver(self):
+		doc = self.make_order(driver=None)
+		self.assertIsNone(doc.driver)
 
 	# --- vehicle availability --------------------------------------------------
 	def test_unavailable_vehicle_rejected(self):
