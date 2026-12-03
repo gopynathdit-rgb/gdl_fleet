@@ -28,8 +28,16 @@
   "sec_journey",
   "from_location",
   "destination",
+  "additional_stops",
   "col_journey_1",
   "purpose",
+  "usage_type",
+  "priority",
+  "sec_dimensions",
+  "cost_center",
+  "col_dim_1",
+  "project",
+  "task",
   "sec_pax",
   "passenger_count",
   "passengers",
@@ -144,7 +152,7 @@
   {
    "fieldname": "from_location",
    "fieldtype": "Data",
-   "label": "From Location"
+   "label": "Pickup / From Location"
   },
   {
    "fieldname": "destination",
@@ -286,6 +294,56 @@
    "fieldname": "sec_driver_detail",
    "fieldtype": "Section Break",
    "label": "Driver and Vehicle Details"
+  },
+  {
+   "fieldname": "additional_stops",
+   "fieldtype": "Small Text",
+   "label": "Additional Stops / Remarks"
+  },
+  {
+   "fieldname": "usage_type",
+   "fieldtype": "Select",
+   "label": "Usage",
+   "options": "Business\nOfficial\nPersonal\nOther",
+   "default": "Official",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Select",
+   "label": "Priority",
+   "options": "Routine\nCritical Business\nEmergency",
+   "default": "Routine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sec_dimensions",
+   "fieldtype": "Section Break",
+   "label": "Accounting Dimensions",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "options": "Cost Center",
+   "label": "Cost Center",
+   "description": "Filled from the company default when left blank."
+  },
+  {
+   "fieldname": "col_dim_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "label": "Project"
+  },
+  {
+   "fieldname": "task",
+   "fieldtype": "Link",
+   "options": "Task",
+   "label": "Task"
   }
  ],
  "is_submittable": 1,

@@ -12,6 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, get_datetime, now_datetime
 
+from gdl_fleet_extension.utils.location_officers import home_site_for_user
 from gdl_fleet_extension.utils.odometer import get_last_odometer
 
 # A Movement Order in one of these states occupies the vehicle.
@@ -23,6 +24,7 @@ UNAVAILABLE_VEHICLE_STATUSES = ("Under Maintenance", "Unavailable", "Disposed")
 
 class MovementOrder(Document):
 	def validate(self):
+		self.set_default_dimensions()
 		self.validate_request_on_save()
 		self.validate_schedule()
 		self.set_driver_from_assignment()
@@ -45,6 +47,21 @@ class MovementOrder(Document):
 		self.validate_departure_odometer()
 		self.sync_status()
 		self.record_approval()
+
+	def set_default_dimensions(self):
+		"""Fill Site and Cost Center on an order that has not said otherwise.
+
+		These used to be typed on the Movement Order Request. With the request
+		off the menu an order is usually raised on its own, so the same two
+		defaults have to be applied here. Both only ever fill a blank: an order
+		raised for another site keeps what was typed, and one built from a
+		request keeps what the request carried.
+		"""
+		if not self.site:
+			self.site = home_site_for_user(frappe.session.user)
+
+		if not self.cost_center:
+			self.cost_center = default_cost_center()
 
 	def record_approval(self):
 		"""Remember who approved this order, for the printed sign-off.
@@ -281,6 +298,17 @@ class MovementOrder(Document):
 
 
 # ----------------------------------------------------------------------
+def default_cost_center() -> str | None:
+	"""The company's own default cost centre, or nothing."""
+	company = (
+		frappe.defaults.get_user_default("Company")
+		or frappe.db.get_single_value("Global Defaults", "default_company")
+	)
+	if not company:
+		return None
+	return frappe.db.get_value("Company", company, "cost_center")
+
+
 def designation_for_user(user: str | None) -> str | None:
 	"""The designation on this user's Employee record, where they have one.
 
@@ -376,6 +404,14 @@ REQUEST_FIELD_MAP = {
 	"vehicle_type": "vehicle_type",
 	"departure_datetime": "from_datetime",
 	"expected_return": "to_datetime",
+	# Carried over when the request was folded into the order's own form, so a
+	# request raised before the change still hands everything across.
+	"usage_type": "usage_type",
+	"priority": "priority",
+	"cost_center": "cost_center",
+	"project": "project",
+	"task": "task",
+	"additional_stops": "additional_stops",
 }
 
 USABLE_REQUEST_STATUSES = ("Accepted",)

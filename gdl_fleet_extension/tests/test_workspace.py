@@ -34,7 +34,12 @@ def load_file():
 #   is created BY a Fleet Part Issue, and read by Tyre Mileage Report and Tyre
 #   Cost Analysis, all three of which keep their own menu entries. Its own
 #   entry was a fourth way into the same data.
-REACHED_ANOTHER_WAY = {"Vehicle Tyre"}
+#   Movement Order Request - GDL, 3 Dec 2026: "customer dont need two menus".
+#   The request's own fields now live on the Movement Order, so an order is
+#   raised in one place. Requests already in the system are still read through
+#   the Movement Request Status report, and an order built on one links back to
+#   it from its own Movement Order Request field.
+REACHED_ANOTHER_WAY = {"Vehicle Tyre", "Movement Order Request"}
 
 
 class TestGDLFleetWorkspace(IntegrationTestCase):
@@ -115,6 +120,15 @@ class TestGDLFleetWorkspace(IntegrationTestCase):
 		self.assertIn("Tyre Mileage Report", labels)
 		self.assertIn("Tyre Cost Analysis", labels)
 		self.assertIn("Fleet Part Issue", {l.get("link_to") for l in self.file["links"]})
+
+		# a request is still reached from the report that lists them...
+		self.assertIn("Movement Request Status",
+		              {l.get("link_to") for l in self.file["links"]})
+		# ...and from the order raised on it
+		self.assertTrue(
+			frappe.get_meta("Movement Order").get_field("movement_order_request"),
+			"nothing links a Movement Order back to its request",
+		)
 
 	def test_all_targets_exist(self):
 		for link in self.file["links"]:
