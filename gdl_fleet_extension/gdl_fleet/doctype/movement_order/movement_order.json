@@ -67,9 +67,11 @@
    "fieldname": "movement_order_request",
    "fieldtype": "Link",
    "options": "Movement Order Request",
-   "label": "Movement Order Request",
+   "label": "Raised From Request",
    "in_standard_filter": 1,
-   "description": "The accepted request this order was raised from."
+   "read_only": 1,
+   "depends_on": "eval:doc.movement_order_request",
+   "description": "Only for an order built from a request raised before the two menus became one. A new order is raised here directly."
   },
   {
    "fieldname": "vehicle",
@@ -278,7 +280,7 @@
    "fieldtype": "Link",
    "options": "Location",
    "label": "Location",
-   "description": "Carried from the request. The site the movement belongs to.",
+   "description": "The site the movement belongs to. Filled from your own site when left blank.",
    "in_list_view": 1
   },
   {
