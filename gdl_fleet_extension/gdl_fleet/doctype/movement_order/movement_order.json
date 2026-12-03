@@ -17,26 +17,31 @@
   "departure_datetime",
   "departure_odometer",
   "expected_return",
+  "col_head_2",
   "department",
   "site",
   "requested_by",
   "sec_driver_detail",
-  "driver_assignment",
   "driver_employee",
   "driver_license_no",
+  "col_driver_1",
+  "driver_assignment",
+  "col_driver_2",
   "vehicle_type",
   "sec_journey",
   "from_location",
   "destination",
-  "additional_stops",
   "col_journey_1",
+  "additional_stops",
   "purpose",
+  "col_journey_2",
   "usage_type",
   "priority",
   "sec_dimensions",
   "cost_center",
   "col_dim_1",
   "project",
+  "col_dim_2",
   "task",
   "sec_pax",
   "passenger_count",
@@ -47,6 +52,7 @@
   "workflow_state",
   "col_status_1",
   "remarks",
+  "col_status_2",
   "approved_by",
   "approved_by_designation",
   "amended_from"
@@ -101,15 +107,6 @@
    "options": "Employee"
   },
   {
-   "fieldname": "driver_assignment",
-   "fieldtype": "Link",
-   "options": "Driver Assignment",
-   "label": "Driver Assignment",
-   "read_only": 1,
-   "no_copy": 1,
-   "allow_on_submit": 1
-  },
-  {
    "fieldname": "col_head_1",
    "fieldtype": "Column Break"
   },
@@ -135,16 +132,75 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "col_head_2",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "department",
    "fieldtype": "Link",
    "options": "Department",
    "label": "Department"
   },
   {
+   "fieldname": "site",
+   "fieldtype": "Link",
+   "options": "Location",
+   "label": "Location",
+   "description": "The site the movement belongs to. Filled from your own site when left blank.",
+   "in_list_view": 1
+  },
+  {
    "fieldname": "requested_by",
    "fieldtype": "Link",
    "options": "Employee",
    "label": "Requested By"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_driver_detail",
+   "fieldtype": "Section Break",
+   "label": "Driver and Vehicle Details"
+  },
+  {
+   "fieldname": "driver_employee",
+   "fieldtype": "Link",
+   "options": "Employee",
+   "label": "Driver's Employee",
+   "read_only": 1,
+   "fetch_from": "driver.employee",
+   "description": "From the Driver master. Blank means that Driver has no Employee recorded."
+  },
+  {
+   "fieldname": "driver_license_no",
+   "fieldtype": "Data",
+   "label": "Driver's Licence No.",
+   "read_only": 1,
+   "fetch_from": "driver.license_number"
+  },
+  {
+   "fieldname": "col_driver_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_assignment",
+   "fieldtype": "Link",
+   "options": "Driver Assignment",
+   "label": "Driver Assignment",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "col_driver_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle_type",
+   "fieldtype": "Link",
+   "options": "Fleet Vehicle Type",
+   "label": "Vehicle Type Required",
+   "read_only": 1,
+   "description": "The type the requester asked for, carried from the request."
   },
   {
    "fieldname": "sec_journey",
@@ -167,10 +223,68 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "additional_stops",
+   "fieldtype": "Small Text",
+   "label": "Additional Stops / Remarks"
+  },
+  {
    "fieldname": "purpose",
    "fieldtype": "Small Text",
    "label": "Purpose",
    "reqd": 1
+  },
+  {
+   "fieldname": "col_journey_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "usage_type",
+   "fieldtype": "Select",
+   "label": "Usage",
+   "options": "Business\nOfficial\nPersonal\nOther",
+   "default": "Official",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Select",
+   "label": "Priority",
+   "options": "Routine\nCritical Business\nEmergency",
+   "default": "Routine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sec_dimensions",
+   "fieldtype": "Section Break",
+   "label": "Accounting Dimensions",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "options": "Cost Center",
+   "label": "Cost Center",
+   "description": "Filled from the company default when left blank."
+  },
+  {
+   "fieldname": "col_dim_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "label": "Project"
+  },
+  {
+   "fieldname": "col_dim_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "task",
+   "fieldtype": "Link",
+   "options": "Task",
+   "label": "Task"
   },
   {
    "fieldname": "sec_pax",
@@ -232,6 +346,10 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "col_status_2",
+   "fieldtype": "Column Break"
+  },
+  {
    "allow_on_submit": 1,
    "description": "The person who approved this order. Filled when the order reaches Approved, and printed on the sign-off.",
    "fieldname": "approved_by",
@@ -258,94 +376,6 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
-  },
-  {
-   "fieldname": "driver_employee",
-   "fieldtype": "Link",
-   "options": "Employee",
-   "label": "Driver's Employee",
-   "read_only": 1,
-   "fetch_from": "driver.employee",
-   "description": "From the Driver master. Blank means that Driver has no Employee recorded."
-  },
-  {
-   "fieldname": "driver_license_no",
-   "fieldtype": "Data",
-   "label": "Driver's Licence No.",
-   "read_only": 1,
-   "fetch_from": "driver.license_number"
-  },
-  {
-   "fieldname": "site",
-   "fieldtype": "Link",
-   "options": "Location",
-   "label": "Location",
-   "description": "The site the movement belongs to. Filled from your own site when left blank.",
-   "in_list_view": 1
-  },
-  {
-   "fieldname": "vehicle_type",
-   "fieldtype": "Link",
-   "options": "Fleet Vehicle Type",
-   "label": "Vehicle Type Required",
-   "read_only": 1,
-   "description": "The type the requester asked for, carried from the request."
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "sec_driver_detail",
-   "fieldtype": "Section Break",
-   "label": "Driver and Vehicle Details"
-  },
-  {
-   "fieldname": "additional_stops",
-   "fieldtype": "Small Text",
-   "label": "Additional Stops / Remarks"
-  },
-  {
-   "fieldname": "usage_type",
-   "fieldtype": "Select",
-   "label": "Usage",
-   "options": "Business\nOfficial\nPersonal\nOther",
-   "default": "Official",
-   "in_standard_filter": 1
-  },
-  {
-   "fieldname": "priority",
-   "fieldtype": "Select",
-   "label": "Priority",
-   "options": "Routine\nCritical Business\nEmergency",
-   "default": "Routine",
-   "in_standard_filter": 1
-  },
-  {
-   "fieldname": "sec_dimensions",
-   "fieldtype": "Section Break",
-   "label": "Accounting Dimensions",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "cost_center",
-   "fieldtype": "Link",
-   "options": "Cost Center",
-   "label": "Cost Center",
-   "description": "Filled from the company default when left blank."
-  },
-  {
-   "fieldname": "col_dim_1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "project",
-   "fieldtype": "Link",
-   "options": "Project",
-   "label": "Project"
-  },
-  {
-   "fieldname": "task",
-   "fieldtype": "Link",
-   "options": "Task",
-   "label": "Task"
   }
  ],
  "is_submittable": 1,
