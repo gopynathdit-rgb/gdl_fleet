@@ -445,7 +445,8 @@ def assignable_vehicle_query(doctype, txt, searchfield, start, page_len, filters
 		get_available_vehicles(window[0], window[1],
 		                       vehicle_type=(filters or {}).get("vehicle_type"),
 		                       exclude=(filters or {}).get("exclude"),
-		                       site=(filters or {}).get("site"))
+		                       site=(filters or {}).get("site"),
+		                       exclude_order=(filters or {}).get("exclude_order"))
 		if all(window)
 		# Before the schedule is filled in there is no window to test against.
 		# Fall back to every assignable vehicle at the request's site rather
@@ -488,13 +489,23 @@ def assignable_vehicles(vehicle_type=None, site=None) -> list[dict]:
 
 @frappe.whitelist()
 def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclude=None,
-                           site=None) -> list[dict]:
+                           site=None, exclude_order=None) -> list[dict]:
 	"""Standard Vehicles that are free for the whole requested period.
 
 	The datetimes arrive as strings from the desk and as datetime objects from
 	server-side callers, so both are normalised here.
+
+	`exclude` ignores a request's own booking, `exclude_order` an order's -
+	without which an order being edited reports its own vehicle as taken.
 	"""
-	frappe.has_permission("Movement Order Request", "read", throw=True)
+	# Either form may ask. Since the two menus became one, the vehicle is
+	# chosen on the Movement Order, and a user who raises orders need not have
+	# been given the request to read.
+	if not (
+		frappe.has_permission("Movement Order", "read")
+		or frappe.has_permission("Movement Order Request", "read")
+	):
+		raise frappe.PermissionError
 
 	if not (from_datetime and to_datetime):
 		frappe.throw(_("Both a start and an end time are required."))
@@ -561,6 +572,7 @@ def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclud
 		select distinct vehicle
 		from `tabMovement Order`
 		where vehicle in %(vehicles)s
+		  and name != %(exclude_order)s
 		  and docstatus < 2
 		  and status in %(statuses)s
 		  and departure_datetime < %(to_datetime)s
@@ -568,6 +580,7 @@ def get_available_vehicles(from_datetime, to_datetime, vehicle_type=None, exclud
 		""",
 		{
 			"vehicles": [v.name for v in vehicles],
+			"exclude_order": exclude_order or "",
 			"statuses": ORDER_OCCUPYING_STATUSES,
 			"from_datetime": from_datetime,
 			"to_datetime": to_datetime,

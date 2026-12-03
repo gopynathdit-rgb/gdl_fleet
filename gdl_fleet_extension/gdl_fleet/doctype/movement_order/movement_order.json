@@ -10,7 +10,9 @@
  "field_order": [
   "naming_series",
   "movement_order_request",
+  "vehicle_type",
   "vehicle",
+  "check_availability",
   "driver",
   "driven_by_employee",
   "col_head_1",
@@ -23,11 +25,10 @@
   "requested_by",
   "sec_driver_detail",
   "driver_employee",
-  "driver_license_no",
   "col_driver_1",
-  "driver_assignment",
+  "driver_license_no",
   "col_driver_2",
-  "vehicle_type",
+  "driver_assignment",
   "sec_journey",
   "from_location",
   "destination",
@@ -80,6 +81,14 @@
    "description": "Only for an order built from a request raised before the two menus became one. A new order is raised here directly."
   },
   {
+   "fieldname": "vehicle_type",
+   "fieldtype": "Link",
+   "options": "Fleet Vehicle Type",
+   "label": "Vehicle Type Required",
+   "description": "The type wanted, where it matters. Leave it blank to be offered every vehicle free at the location.",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "vehicle",
    "fieldtype": "Link",
    "options": "Vehicle",
@@ -88,6 +97,12 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "allow_on_submit": 1
+  },
+  {
+   "fieldname": "check_availability",
+   "fieldtype": "Button",
+   "label": "Check Availability",
+   "description": "Vehicles free at this location over the departure window."
   },
   {
    "fieldname": "driver",
@@ -171,6 +186,10 @@
    "description": "From the Driver master. Blank means that Driver has no Employee recorded."
   },
   {
+   "fieldname": "col_driver_1",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "driver_license_no",
    "fieldtype": "Data",
    "label": "Driver's Licence No.",
@@ -178,7 +197,7 @@
    "fetch_from": "driver.license_number"
   },
   {
-   "fieldname": "col_driver_1",
+   "fieldname": "col_driver_2",
    "fieldtype": "Column Break"
   },
   {
@@ -189,18 +208,6 @@
    "read_only": 1,
    "no_copy": 1,
    "allow_on_submit": 1
-  },
-  {
-   "fieldname": "col_driver_2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "vehicle_type",
-   "fieldtype": "Link",
-   "options": "Fleet Vehicle Type",
-   "label": "Vehicle Type Required",
-   "read_only": 1,
-   "description": "The type the requester asked for, carried from the request."
   },
   {
    "fieldname": "sec_journey",
