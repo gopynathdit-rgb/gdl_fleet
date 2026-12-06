@@ -78,7 +78,10 @@ frappe.ui.form.on("Movement Order", {
 		// Nothing to choose once the order is submitted and travelling, and
 		// nothing to choose for a requester either: the vehicle is the
 		// approver's to assign, so the button follows that same permission.
-		const may_assign = (frm.get_perm(1) || {}).write;
+		// get_perm takes the right as its second argument. Called with the
+		// level alone it returns nothing, which hid the button from everybody,
+		// approvers included.
+		const may_assign = frm.get_perm(1, "write");
 		frm.toggle_display("check_availability", frm.doc.docstatus === 0 && !!may_assign);
 	},
 

@@ -71,6 +71,13 @@ class TestTheTypeIsAskedForNotImposed(IntegrationTestCase):
 		self.assertIn("vehicle_type: null", call,
 		              "the list would be cut down to the type asked for")
 
+	def test_the_button_is_shown_by_a_permission_check_that_answers(self):
+		"""frm.get_perm(level) alone returns nothing - the right is its second
+		argument. Asking the wrong way hid the button from approvers too."""
+		body = script()
+		self.assertIn('get_perm(1, "write")', body)
+		self.assertNotIn("get_perm(1) ", body)
+
 	def test_the_list_marks_the_type_that_was_wanted(self):
 		self.assertIn("Required type", script(),
 		              "nothing tells the chooser which rows match")
