@@ -75,8 +75,11 @@ frappe.ui.form.on("Movement Order", {
 	},
 
 	refresh(frm) {
-		// Nothing to choose once the order is submitted and travelling.
-		frm.toggle_display("check_availability", frm.doc.docstatus === 0);
+		// Nothing to choose once the order is submitted and travelling, and
+		// nothing to choose for a requester either: the vehicle is the
+		// approver's to assign, so the button follows that same permission.
+		const may_assign = (frm.get_perm(1) || {}).write;
+		frm.toggle_display("check_availability", frm.doc.docstatus === 0 && !!may_assign);
 	},
 
 	check_availability(frm) {

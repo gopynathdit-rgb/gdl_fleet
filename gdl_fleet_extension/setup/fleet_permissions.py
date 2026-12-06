@@ -210,6 +210,31 @@ FLEET_PERMISSIONS = {
 # change to its STANDARD permissions will not reach this site. That now applies
 # to the core doctypes named here. frappe.permissions.reset_perms(doctype)
 # undoes it for any one of them.
+# GDL, 6 Dec 2026: "When driver request, they should give the details like date,
+# return date, location and all. The approved will assign the Vehicle and
+# confirm it." Since the two menus became one that conversation happens on the
+# Movement Order, so a requester has to be able to raise one - they could only
+# read them before - and the vehicle and driver sit at level 1, where only the
+# roles that approve can set them. That is how the Movement Order Request held
+# its own allocation fields.
+FLEET_PERMISSIONS["Movement Order"] = {
+    0: {
+        "Fleet User": ["read", "write", "create", "report",
+                       "email", "share", "print", "select"],
+    },
+    1: {
+        "Fleet Administrator": ["read", "write"],
+        "Fleet Approver":      ["read", "write"],
+        "Fleet Manager":       ["read", "write"],
+        "System Manager":      ["read", "write"],
+        # read-only: a requester sees the vehicle they were given, and a
+        # driver's link resolves, but neither may assign one.
+        "Fleet User":          ["read"],
+        "Fleet Driver":        ["read"],
+    },
+}
+
+
 LINK_SELECT = {
     # --- the maintenance plan's own form ------------------------------------
     "Asset Maintenance Team":  ["Fleet Maintenance User", "Fleet Administrator"],
@@ -365,7 +390,11 @@ def permission_report():
         for p in frappe.get_meta(doctype).permissions:
             # "select" belongs here: it is the only right the Supplier rows
             # carry, so a report without it shows them as empty.
+            # Every right, not a chosen few: a grant that names "print" was
+            # reported as missing because the report did not look for it.
             rights = [k for k in ("select", "read", "write", "create", "submit",
-                                  "cancel", "amend", "delete", "import") if p.get(k)]
+                                  "cancel", "amend", "delete", "import",
+                                  "export", "report", "email", "share",
+                                  "print") if p.get(k)]
             report[doctype].setdefault(p.permlevel, {})[p.role] = rights
     return report

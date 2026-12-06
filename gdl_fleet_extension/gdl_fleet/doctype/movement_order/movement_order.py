@@ -34,6 +34,7 @@ class MovementOrder(Document):
 		self.validate_location_approver()
 		self.validate_departure_odometer()
 		self.sync_status()
+		self.validate_vehicle_assigned()
 		self.record_approval()
 
 	def before_update_after_submit(self):
@@ -46,6 +47,7 @@ class MovementOrder(Document):
 		# so this check only ever runs here in practice.
 		self.validate_departure_odometer()
 		self.sync_status()
+		self.validate_vehicle_assigned()
 		self.record_approval()
 
 	def set_default_dimensions(self):
@@ -203,6 +205,29 @@ class MovementOrder(Document):
 			},
 			"name",
 			order_by="from_date desc",
+		)
+
+	# States in which no vehicle has been assigned yet. GDL: a requester gives
+	# "date, return date, location and all", and "the approver will assign the
+	# vehicle and confirm it" - so the field cannot be demanded before then.
+	UNASSIGNED_STATES = ("Draft", "Pending Approval", "Pending Validation",
+	                     "Pending Review", "Pending MTO/CEO", "Pending FAS",
+	                     "Rejected", "Cancelled")
+
+	def validate_vehicle_assigned(self):
+		"""A vehicle by the time it is approved, not before.
+
+		Vehicle used to be mandatory on the form, which left a requester
+		unable to ask for a vehicle without naming one first.
+		"""
+		if self.vehicle:
+			return
+		if self.docstatus == 0 and self.status in self.UNASSIGNED_STATES:
+			return
+
+		frappe.throw(
+			_("Assign a Vehicle before this order is approved."),
+			title=_("No Vehicle Assigned"),
 		)
 
 	def validate_vehicle_available(self):

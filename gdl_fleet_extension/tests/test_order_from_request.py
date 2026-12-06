@@ -81,9 +81,14 @@ class TestTheOrderIsBuiltFromTheRequest(IntegrationTestCase):
 			                 f"{on_the_order} was not carried from {on_the_request}")
 
 	def test_the_vehicle_is_left_for_the_mto_to_allocate(self):
-		"""An unallocated request yields an order with no vehicle, and Movement
-		Order will not save without one - so the MTO must choose before filing.
-		That is the control, not a gap."""
+		"""An unallocated request yields an order with no vehicle.
+
+		The order used to refuse to save without one. GDL, 6 Dec 2026, asked
+		for the opposite: the requester gives the dates and the journey, and
+		"the approved will assign the Vehicle and confirm it". So it saves,
+		and waits - the control moved to approval, which is refused until a
+		vehicle is named. See test_request_then_assign.
+		"""
 		request = self.accepted_request()
 		order = make_movement_order(request.name)
 		self.assertIsNone(order.get("vehicle"))
@@ -91,7 +96,9 @@ class TestTheOrderIsBuiltFromTheRequest(IntegrationTestCase):
 
 		doc = frappe.get_doc(order)
 		doc.flags.ignore_permissions = True
-		self.assertRaises(frappe.MandatoryError, doc.insert)
+		doc.insert()
+		self.assertIsNone(doc.vehicle, "the order holds a vehicle nobody gave it")
+		self.assertEqual(doc.status, "Draft")
 
 	def test_a_draft_request_is_refused(self):
 		"""The button is hidden for these, but the form is not the only caller."""
