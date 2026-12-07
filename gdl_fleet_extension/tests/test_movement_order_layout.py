@@ -59,6 +59,70 @@ class TestTheOrderOfTheFields(IntegrationTestCase):
 		self.assertEqual(len(order), len(set(order)))
 
 
+class TestEverySectionIsWorthTheRoomItTakes(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "Make better UI. I have changed few."
+
+	Their few had been made through Customize Form and left the form with an
+	empty column under Journey, Usage stranded in the driver section, and
+	seven fields stacked in the first column while two others ran short.
+	"""
+
+	def sections(self):
+		"""The file as columns: [(section label, [[field, ...], ...]), ...]."""
+		path = os.path.join(
+			frappe.get_app_path("gdl_fleet_extension"),
+			"gdl_fleet", "doctype", "movement_order", "movement_order.json")
+		with open(path, encoding="utf-8") as f:
+			doc = json.load(f)
+		kind = {f["fieldname"]: f["fieldtype"] for f in doc["fields"]}
+		label = {f["fieldname"]: f.get("label") or "" for f in doc["fields"]}
+
+		out, section, columns = [], "(top)", [[]]
+		for fieldname in doc["field_order"]:
+			fieldtype = kind[fieldname]
+			if fieldtype == "Section Break":
+				out.append((section, columns))
+				section, columns = label[fieldname], [[]]
+			elif fieldtype == "Column Break":
+				columns.append([])
+			else:
+				columns[-1].append(fieldname)
+		out.append((section, columns))
+		return out
+
+	def test_no_column_is_left_empty(self):
+		for section, columns in self.sections():
+			for index, column in enumerate(columns, start=1):
+				with self.subTest(section=section, column=index):
+					self.assertTrue(
+						column, f"column {index} of '{section}' is a blank gap")
+
+	def test_no_column_is_left_carrying_the_section_alone(self):
+		"""One column holding everything is the three-column layout undone."""
+		for section, columns in self.sections():
+			if len(columns) < 2:
+				continue  # a single-column section is a deliberate choice
+			longest = max(len(c) for c in columns)
+			total = sum(len(c) for c in columns)
+			with self.subTest(section=section):
+				self.assertLessEqual(
+					longest, total - len(columns) + 2,
+					f"'{section}' is lopsided: {[len(c) for c in columns]}")
+
+	def test_the_check_sits_with_what_it_fills(self):
+		order = field_order()
+		self.assertLess(order.index("check_availability"), order.index("col_driver_1"))
+		self.assertGreater(order.index("check_availability"),
+		                   order.index("sec_driver_detail"))
+
+	def test_the_rarely_used_sections_start_folded(self):
+		meta = frappe.get_meta(DOCTYPE)
+		for fieldname in ("sec_dimensions", "sec_pax"):
+			with self.subTest(section=fieldname):
+				self.assertTrue(meta.get_field(fieldname).collapsible,
+				                "it costs three rows of height on every form")
+
+
 class TestTheRequesterIsNotAsked(IntegrationTestCase):
 	"""GDL, 7 Dec 2026: "why Request by showing in driver login dont need
 	that its automaticly fill that"."""
