@@ -15,7 +15,11 @@ ASKED_FOR = {
 	"Driver Assignment": ["location", "to_date"],
 	"Renewal Register": ["location"],
 	"Movement Order Request": ["site"],
-	"Movement Order": ["site"],
+	# "Movement Order": ["site"] - asked for earlier, taken off again on
+	# 7 Dec 2026. Nine columns had squeezed the MO number down to
+	# "MO-2026-0", and GDL chose the five that stay: the number, Requested
+	# By, the departure, the vehicle and the status. Location is still a
+	# filter on the list and still on the form.
 	"Vehicle": ["site"],
 }
 

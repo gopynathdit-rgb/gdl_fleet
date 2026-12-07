@@ -117,6 +117,18 @@ class TestTheListSaysWhichOrderAndWhose(IntegrationTestCase):
 		self.assertFalse(frappe.get_meta(DOCTYPE).title_field,
 		                 "a title field hides the MO number behind it")
 
+	def test_the_list_is_kept_to_five_columns(self):
+		"""GDL chose the set: MO No, Requested By, Date, Vehicle, Status.
+
+		The ID and the status indicator are drawn by frappe itself, so four
+		fields carry it. More than that and the number is squeezed to
+		"MO-2026-0" - which is how this started.
+		"""
+		columns = [df.fieldname for df in frappe.get_meta(DOCTYPE).fields
+		           if df.in_list_view]
+		self.assertEqual(sorted(columns),
+		                 ["departure_datetime", "requested_by", "status", "vehicle"])
+
 	def test_the_requester_is_a_column(self):
 		self.assertTrue(
 			frappe.get_meta(DOCTYPE).get_field("requested_by").in_list_view,
@@ -124,3 +136,63 @@ class TestTheListSaysWhichOrderAndWhose(IntegrationTestCase):
 
 	def test_the_requester_can_be_searched_for(self):
 		self.assertIn("requested_by", frappe.get_meta(DOCTYPE).search_fields or "")
+
+
+class TestTheOlderOrdersAreFilledIn(IntegrationTestCase):
+	"""The backfill behind the Requested By column.
+
+	Without it the column GDL asked for would be empty on exactly the records
+	they wanted to read - everything raised before the field filled itself.
+	"""
+
+	def an_employee_with_a_login(self):
+		for name in frappe.get_all("Employee", filters={"status": "Active"}, pluck="name"):
+			user = frappe.db.get_value("Employee", name, "user_id")
+			if user and user != "Administrator":
+				others = frappe.get_all("Employee",
+				                        filters={"user_id": user, "status": "Active"})
+				if len(others) == 1:
+					return name, user
+		self.skipTest("no Active Employee with a login of its own on this site")
+
+	def test_it_fills_from_whoever_created_the_order(self):
+		from gdl_fleet_extension.patches.v2_0 import backfill_movement_order_requester
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		employee, user = self.an_employee_with_a_login()
+
+		frappe.set_user(user)
+		try:
+			order = a_request()
+			order.flags.ignore_permissions = True
+			order.insert()
+		finally:
+			frappe.set_user("Administrator")
+
+		# As an order filed before the field filled itself.
+		frappe.db.set_value("Movement Order", order.name, "requested_by", None,
+		                    update_modified=False)
+
+		backfill_movement_order_requester.execute()
+
+		self.assertEqual(
+			frappe.db.get_value("Movement Order", order.name, "requested_by"),
+			employee)
+
+	def test_it_leaves_administrator_alone(self):
+		from gdl_fleet_extension.patches.v2_0 import backfill_movement_order_requester
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		frappe.db.set_value("Movement Order", order.name, "requested_by", None,
+		                    update_modified=False)
+		frappe.db.set_value("Movement Order", order.name, "owner", "Administrator",
+		                    update_modified=False)
+
+		backfill_movement_order_requester.execute()
+
+		self.assertIsNone(
+			frappe.db.get_value("Movement Order", order.name, "requested_by"),
+			"Administrator has no Employee - it should have been left blank")
