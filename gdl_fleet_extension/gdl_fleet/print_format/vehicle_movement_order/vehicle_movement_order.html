@@ -131,7 +131,12 @@
 	{%- set approver_name = frappe.db.get_value("User", doc.approved_by, "full_name") if doc.approved_by else None -%}
 	{%- set approver_designation = doc.approved_by_designation
 	        or (frappe.db.get_value("Employee", approver_employee, "designation") if approver_employee else None) -%}
-	{%- set approver_signature = gdl_fleet_extension.utils.branding.image_data_uri(
+	{#- image_data_uri, NOT its dotted path: hooks.jinja publishes the method
+	    under its own name, and the module itself is not in the template's
+	    namespace. The path form raised "'gdl_fleet_extension' is undefined"
+	    on every order that had been approved - and only on those, because
+	    Jinja never evaluated the call while approver_employee was None. -#}
+	{%- set approver_signature = image_data_uri(
 	        frappe.db.get_value("Employee", approver_employee, "gdl_signature")) if approver_employee else None -%}
 
 	<table class="mo-signoff">
