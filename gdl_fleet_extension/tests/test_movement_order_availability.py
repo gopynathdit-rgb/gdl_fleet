@@ -201,3 +201,32 @@ class TestAnOrderDoesNotBookAgainstItself(IntegrationTestCase):
 
 	def test_the_form_passes_its_own_name(self):
 		self.assertIn("exclude_order: frm.doc.name", script())
+
+
+class TestTheOdometerComesFromTheVehicle(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "When we select the Vehicle, is there a logic to get
+	the Odometer here, or we need to fill manually?"
+
+	Vehicle.last_odometer is kept current by every Vehicle Log, so the
+	reading is already on the site and nobody should be typing it twice.
+	"""
+
+	def handler(self):
+		body = script()
+		block = body[body.index("\tvehicle(frm) {"):]
+		return block[:block.index("\n\t},")]
+
+	def test_the_vehicle_fills_the_reading(self):
+		self.assertIn('frappe.db.get_value("Vehicle"', self.handler())
+		self.assertIn("last_odometer", self.handler())
+		self.assertIn('frm.set_value("departure_odometer"', self.handler())
+
+	def test_it_only_ever_fills_a_blank(self):
+		"""A reading somebody typed is theirs. An Int field reads 0 when
+		empty, which is falsy, so the same guard covers both."""
+		self.assertIn("if (!frm.doc.vehicle || frm.doc.departure_odometer) return;",
+		              self.handler())
+		self.assertIn("!frm.doc.departure_odometer", self.handler().split("then")[1])
+
+	def test_the_field_the_vehicle_carries_really_exists(self):
+		self.assertIsNotNone(frappe.get_meta("Vehicle").get_field("last_odometer"))

@@ -116,6 +116,8 @@ jinja = {
 	"methods": [
 		"gdl_fleet_extension.utils.branding.company_logo_data_uri",
 		"gdl_fleet_extension.utils.branding.image_data_uri",
+		# Where an approver sits, for the sign-off block on a printed order.
+		"gdl_fleet_extension.utils.location_officers.home_site_for_user",
 	],
 }
 

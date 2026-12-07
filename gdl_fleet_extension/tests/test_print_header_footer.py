@@ -368,14 +368,20 @@ class TestMovementOrderLayout(IntegrationTestCase):
 		self.assertNotRegex(html, r"\.mo-signoff td \{[^}]*text-align: center")
 		self.assertNotRegex(html, r"\.mo-signoff[^}]*padding-left: \d+%")
 
-	def test_both_lines_are_still_there(self):
+	def test_both_blocks_are_labelled(self):
+		"""Was "Signature (with name and designation) of Authorising Officer"
+		over a single block. GDL, 7 Dec 2026: "we need the Submitted by
+		(Name, Designation and Location), and Approved by (Name, Designation
+		and location)" - two blocks, each saying whose signature it is. See
+		test_movement_order_signoff."""
 		html = self.rendered()
-		self.assertIn("Signature (with name and designation)", html)
-		self.assertIn("of Authorising Officer", html)
+		self.assertIn("Submitted by", html)
+		self.assertIn("Approved by", html)
 
-	def test_it_still_sits_on_the_right(self):
-		"""Right-hand placement was deliberate - it is where the paper form
-		puts it. Only the ragged edge was the fault."""
+	def test_the_two_blocks_are_spaced_apart(self):
+		"""The gap cell used to push one block to the right. It divides two
+		now, so it is narrow - but it must still be there, or the blocks
+		meet in the middle of the page."""
 		self.assertRegex(self.rendered(),
 		                 r"\.mo-signoff \.mo-signoff-gap \{[^}]*width: \d+%")
 

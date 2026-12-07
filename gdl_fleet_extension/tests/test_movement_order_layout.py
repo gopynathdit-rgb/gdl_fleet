@@ -181,17 +181,23 @@ class TestTheListSaysWhichOrderAndWhose(IntegrationTestCase):
 		self.assertFalse(frappe.get_meta(DOCTYPE).title_field,
 		                 "a title field hides the MO number behind it")
 
-	def test_the_list_is_kept_to_five_columns(self):
-		"""GDL chose the set: MO No, Requested By, Date, Vehicle, Status.
+	def test_the_list_is_kept_to_what_a_screen_shows(self):
+		"""GDL chose MO No, Requested By, Date, Vehicle, Status, then asked
+		for the Requisition Date beside them.
 
-		The ID and the status indicator are drawn by frappe itself, so four
-		fields carry it. More than that and the number is squeezed to
-		"MO-2026-0" - which is how this started.
+		The ID and the status indicator are drawn by frappe itself, so five
+		fields fill a six-column list - which is all frappe shows below a
+		1920px screen. One more and the number is squeezed back to
+		"MO-2026-0", which is how this started.
 		"""
 		columns = [df.fieldname for df in frappe.get_meta(DOCTYPE).fields
 		           if df.in_list_view]
-		self.assertEqual(sorted(columns),
-		                 ["departure_datetime", "requested_by", "status", "vehicle"])
+		self.assertEqual(
+			sorted(columns),
+			["departure_datetime", "requested_by", "requisition_date",
+			 "status", "vehicle"])
+		self.assertLessEqual(len(columns), 5,
+		                     "a sixth field pushes the MO number off a laptop")
 
 	def test_the_requester_is_a_column(self):
 		self.assertTrue(
@@ -260,3 +266,71 @@ class TestTheOlderOrdersAreFilledIn(IntegrationTestCase):
 		self.assertIsNone(
 			frappe.db.get_value("Movement Order", order.name, "requested_by"),
 			"Administrator has no Employee - it should have been left blank")
+
+
+class TestTheRequisitionDate(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "Can u show the Requisition date in here."
+
+	The list had the departure, which is when the vehicle leaves, and
+	nothing for when the order was asked for.
+	"""
+
+	def test_it_is_a_column(self):
+		self.assertTrue(
+			frappe.get_meta(DOCTYPE).get_field("requisition_date").in_list_view)
+
+	def test_it_cannot_be_typed(self):
+		self.assertTrue(
+			frappe.get_meta(DOCTYPE).get_field("requisition_date").read_only)
+
+	def test_it_is_stamped_as_the_order_is_raised(self):
+		from frappe.utils import nowdate
+
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		self.assertEqual(str(order.requisition_date), nowdate())
+
+	def test_it_is_not_the_departure(self):
+		"""An order raised today for a trip next week keeps today."""
+		from frappe.utils import nowdate
+
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		self.assertNotEqual(str(order.requisition_date),
+		                    str(order.departure_datetime)[:10])
+		self.assertEqual(str(order.requisition_date), nowdate())
+
+	def test_a_saved_date_survives_a_later_edit(self):
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		frappe.db.set_value(DOCTYPE, order.name, "requisition_date", "2026-01-02",
+		                    update_modified=False)
+		order.reload()
+		order.purpose = "Changed later"
+		order.save()
+		self.assertEqual(str(order.requisition_date), "2026-01-02")
+
+	def test_the_backfill_reads_the_creation_date(self):
+		from gdl_fleet_extension.patches.v2_0 import backfill_requisition_date
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		frappe.db.set_value(DOCTYPE, order.name, "requisition_date", None,
+		                    update_modified=False)
+
+		backfill_requisition_date.execute()
+
+		self.assertEqual(
+			str(frappe.db.get_value(DOCTYPE, order.name, "requisition_date")),
+			str(frappe.utils.getdate(order.creation)))

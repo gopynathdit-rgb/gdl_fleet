@@ -118,6 +118,25 @@ frappe.ui.form.on("Movement Order", {
 		});
 	},
 
+	vehicle(frm) {
+		// GDL, 7 Dec 2026: "When we select the Vehicle, is there a logic to
+		// get the Odometer here, or we need to fill manually?" - the Vehicle
+		// carries last_odometer, kept up to date by every Vehicle Log, so the
+		// reading is already known and nobody should be typing it twice.
+		//
+		// Only ever fills a blank. An Int field reads 0 when empty, and a
+		// reading somebody has typed is never overwritten by this.
+		if (!frm.doc.vehicle || frm.doc.departure_odometer) return;
+
+		frappe.db.get_value("Vehicle", frm.doc.vehicle, "last_odometer")
+			.then((r) => {
+				const reading = r && r.message && r.message.last_odometer;
+				if (reading && !frm.doc.departure_odometer) {
+					frm.set_value("departure_odometer", reading);
+				}
+			});
+	},
+
 	driver(frm) {
 		if (!frm.doc.driver) return;
 		frappe.db.get_value("Driver", frm.doc.driver, "employee").then((r) => {

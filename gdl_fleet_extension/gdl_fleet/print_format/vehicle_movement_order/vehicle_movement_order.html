@@ -24,6 +24,11 @@
     vehicle, and the form has to name one. -#}
 {%- set office = doc.site or (frappe.db.get_value("Vehicle", doc.vehicle, "site") if doc.vehicle else None) -%}
 {%- set driver_name = frappe.db.get_value("Driver", doc.driver, "full_name") if doc.driver else None -%}
+{#- GDL, 7 Dec 2026: "When the Driver is Employee, its showing blank." The
+    line asked only for doc.driver, which an order driven by its own officer
+    never carries - the name is on driven_by_employee instead. -#}
+{%- set employee_driver = frappe.db.get_value("Employee", doc.driven_by_employee, "employee_name")
+                          if doc.driven_by_employee else None -%}
 {%- set hours = frappe.utils.time_diff_in_hours(doc.expected_return, doc.departure_datetime)
                 if (doc.expected_return and doc.departure_datetime) else None -%}
 {%- set company = doc.get("company") or (frappe.db.get_value("Vehicle", doc.vehicle, "company") if doc.vehicle else None) -%}
@@ -70,7 +75,7 @@
 		<tr>
 			<td class="l">3. Name of the Driver &amp; his Licence No</td>
 			<td class="c">:</td>
-			<td class="v">{{ driver_name or doc.driver or "" }}{% if doc.driver_license_no %} &mdash; {{ doc.driver_license_no }}{% endif %}</td>
+			<td class="v">{{ driver_name or doc.driver or employee_driver or "" }}{% if doc.driver_license_no %} &mdash; {{ doc.driver_license_no }}{% endif %}</td>
 		</tr>
 		<tr>
 			<td class="l">4. Place/s to visit</td>
@@ -138,18 +143,49 @@
 	    Jinja never evaluated the call while approver_employee was None. -#}
 	{%- set approver_signature = image_data_uri(
 	        frappe.db.get_value("Employee", approver_employee, "gdl_signature")) if approver_employee else None -%}
+	{#- The approver's own location, not the order's: an order raised at a
+	    depot is often signed at Head Office, and the form is read by people
+	    who need to know where the signature came from. It falls back to the
+	    order's office when the approver sits at no single location. -#}
+	{%- set approver_location = (home_site_for_user(doc.approved_by) or office)
+	                            if doc.approved_by else None -%}
+
+	{#- GDL, 7 Dec 2026: "we need the Submitted by (Name, Designation and
+	    Location), and Approved by (Name, Designation and location)". The
+	    requester is on the order itself; before Requested By began filling
+	    itself, the Employee behind whoever created it still answers. -#}
+	{%- set submitter_employee = doc.requested_by
+	        or (frappe.db.get_value("Employee", {"user_id": doc.owner, "status": "Active"}, "name")
+	            if doc.owner else None) -%}
+	{%- set submitter_name = (frappe.db.get_value("Employee", submitter_employee, "employee_name")
+	                          if submitter_employee else None)
+	        or (frappe.db.get_value("User", doc.owner, "full_name") if doc.owner else None) -%}
+	{%- set submitter_designation = frappe.db.get_value("Employee", submitter_employee, "designation")
+	                                if submitter_employee else None -%}
+	{%- set submitter_signature = image_data_uri(
+	        frappe.db.get_value("Employee", submitter_employee, "gdl_signature"))
+	        if submitter_employee else None -%}
 
 	<table class="mo-signoff">
 		<tr>
+			<td class="mo-signoff-block">
+				{% if submitter_signature %}<img class="mo-sign-img" src="{{ submitter_signature }}">
+				{% else %}<div class="mo-sign-space"></div>{% endif %}
+				<div class="mo-sign-rule"></div>
+				<div class="mo-sign-role">Submitted by</div>
+				{% if submitter_name %}<div class="mo-sign-name">{{ submitter_name }}</div>{% endif %}
+				{% if submitter_designation %}<div>{{ submitter_designation }}</div>{% endif %}
+				{% if office %}<div>{{ office }}</div>{% endif %}
+			</td>
 			<td class="mo-signoff-gap"></td>
 			<td class="mo-signoff-block">
 				{% if approver_signature %}<img class="mo-sign-img" src="{{ approver_signature }}">
 				{% else %}<div class="mo-sign-space"></div>{% endif %}
 				<div class="mo-sign-rule"></div>
-				<div>Signature (with name and designation)</div>
-				<div>of Authorising Officer</div>
+				<div class="mo-sign-role">Approved by</div>
 				{% if approver_name %}<div class="mo-sign-name">{{ approver_name }}</div>{% endif %}
 				{% if approver_designation %}<div>{{ approver_designation }}</div>{% endif %}
+				{% if approver_location %}<div>{{ approver_location }}</div>{% endif %}
 			</td>
 		</tr>
 	</table>
@@ -225,8 +261,9 @@
 
 	.mo-signoff { width: 100%; margin-top: 70px; border-collapse: collapse; }
 	.mo-signoff td { border: 0; padding: 0; vertical-align: top; }
-	.mo-signoff .mo-signoff-gap { width: 52%; }
-	.mo-signoff .mo-signoff-block { text-align: left; white-space: nowrap; }
+	.mo-signoff .mo-signoff-gap { width: 8%; }
+	.mo-signoff .mo-signoff-block { width: 46%; text-align: left; white-space: nowrap; }
+	.mo-signoff .mo-sign-role { font-weight: bold; }
 	.mo-signoff .mo-sign-img { max-height: 46px; max-width: 190px; display: block; }
 	/* Keeps the rule where the image would have put it, so an order with no
 	   signature on file still prints a line to sign on. */

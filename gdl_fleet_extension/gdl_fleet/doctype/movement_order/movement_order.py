@@ -10,7 +10,7 @@ and the order is not valid for dispatch until approved through the workflow.
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime, nowdate
 
 from gdl_fleet_extension.utils.location_officers import home_site_for_user
 from gdl_fleet_extension.utils.odometer import get_last_odometer
@@ -67,6 +67,11 @@ class MovementOrder(Document):
 
 		if not self.requested_by:
 			self.requested_by = employee_for_user(frappe.session.user)
+
+		if not self.requisition_date:
+			# The day it was asked for, which is not the day it travels. An
+			# order amended months later keeps the date it was raised.
+			self.requisition_date = nowdate()
 
 	def record_approval(self):
 		"""Remember who approved this order, for the printed sign-off.

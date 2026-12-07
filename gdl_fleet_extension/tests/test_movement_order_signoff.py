@@ -92,3 +92,108 @@ class TestTheApprovedOrderPrints(IntegrationTestCase):
 		published = {m.rsplit(".", 1)[-1] for m in hooks.jinja["methods"]}
 		self.assertIn("image_data_uri", published)
 		self.assertIn("company_logo_data_uri", published)
+
+
+class TestTheDriverLine(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "When the Driver is Employee, its showing blank."
+
+	Item 3 asked only for doc.driver. An order driven by the officer using
+	it carries no Driver record at all - the name is on driven_by_employee,
+	which the line never looked at.
+	"""
+
+	def rendered(self, order):
+		from frappe.www.printview import get_rendered_template
+		return get_rendered_template(
+			order, print_format=frappe.get_doc("Print Format", PRINT_FORMAT))
+
+	def item_three(self, order):
+		import re
+
+		match = re.search(r"3\. Name of the Driver.*?</tr>", self.rendered(order), re.S)
+		self.assertIsNotNone(match, "item 3 is not on the printout at all")
+		return re.sub(r"<[^>]+>", " ", match.group(0))
+
+	def an_order(self, **values):
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request(**values)
+		order.flags.ignore_permissions = True
+		order.insert()
+		return order
+
+	def test_the_employee_driving_is_named(self):
+		employee = frappe.get_all("Employee", filters={"status": "Active"},
+		                          limit=1, pluck="name")
+		if not employee:
+			self.skipTest("no Employee on this site")
+		employee = employee[0]
+		name = frappe.db.get_value("Employee", employee, "employee_name")
+
+		order = self.an_order(driven_by_employee=employee)
+		self.assertIn(name, self.item_three(order))
+
+	def test_a_registered_driver_still_wins_the_line(self):
+		"""The fallback must not elbow out the Driver record."""
+		driver = frappe.get_all("Driver", filters={"status": "Active"},
+		                        limit=1, pluck="name")
+		employee = frappe.get_all("Employee", filters={"status": "Active"},
+		                          limit=1, pluck="name")
+		if not driver or not employee:
+			self.skipTest("this site has no Driver and Employee to tell apart")
+
+		order = self.an_order(driver=driver[0], driven_by_employee=employee[0])
+		full_name = frappe.db.get_value("Driver", driver[0], "full_name")
+		if full_name:
+			self.assertIn(full_name, self.item_three(order))
+
+
+class TestBothSignOffBlocks(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "we need the Submitted by (Name, Designation and
+	Location), and Approved by (Name, Designation and location)"."""
+
+	def rendered(self, order):
+		from frappe.www.printview import get_rendered_template
+		return get_rendered_template(
+			order, print_format=frappe.get_doc("Print Format", PRINT_FORMAT))
+
+	def an_order(self, **values):
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		order = a_request()
+		order.flags.ignore_permissions = True
+		order.insert()
+		for field, value in values.items():
+			frappe.db.set_value("Movement Order", order.name, field, value,
+			                    update_modified=False)
+		order.reload()
+		return order
+
+	def test_both_headings_are_on_the_page(self):
+		html = self.rendered(self.an_order())
+		self.assertIn("Submitted by", html)
+		self.assertIn("Approved by", html)
+
+	def test_the_submitter_is_named_with_their_designation(self):
+		employee = frappe.get_all(
+			"Employee", filters={"status": "Active", "designation": ("is", "set")},
+			limit=1, fields=["name", "employee_name", "designation"])
+		if not employee:
+			self.skipTest("no Employee with a designation on this site")
+		employee = employee[0]
+
+		html = self.rendered(self.an_order(requested_by=employee.name))
+		self.assertIn(employee.employee_name, html)
+		self.assertIn(employee.designation, html)
+
+	def test_the_location_the_order_belongs_to_is_printed(self):
+		site = frappe.get_all("Location", limit=1, pluck="name")
+		if not site:
+			self.skipTest("no Location on this site")
+		html = self.rendered(self.an_order(site=site[0]))
+		self.assertIn(site[0], html)
+
+	def test_the_old_single_block_wording_is_gone(self):
+		"""It said "of Authorising Officer" and named nobody else."""
+		html = self.rendered(self.an_order())
+		self.assertNotIn("of Authorising Officer", html)

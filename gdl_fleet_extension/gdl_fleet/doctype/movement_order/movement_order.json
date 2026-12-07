@@ -9,6 +9,7 @@
  "engine": "InnoDB",
  "field_order": [
   "naming_series",
+  "requisition_date",
   "movement_order_request",
   "departure_datetime",
   "expected_return",
@@ -69,6 +70,15 @@
    "print_hide": 1,
    "set_only_once": 1,
    "default": "MO-.YYYY.-.#####"
+  },
+  {
+   "fieldname": "requisition_date",
+   "fieldtype": "Date",
+   "label": "Requisition Date",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "The day the order was raised. Filled when it is first saved."
   },
   {
    "fieldname": "movement_order_request",
