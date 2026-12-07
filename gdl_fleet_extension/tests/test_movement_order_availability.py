@@ -71,6 +71,24 @@ class TestTheTypeIsAskedForNotImposed(IntegrationTestCase):
 		self.assertIn("vehicle_type: null", call,
 		              "the list would be cut down to the type asked for")
 
+	def test_the_approver_fields_stay_off_a_requester_blank_form(self):
+		"""GDL, 7 Dec 2026, on a new order: "these r still showing".
+
+		Vehicle and Driver sit at permlevel 1, and a Fleet User holds read
+		there, so they were drawn on the requester's form as two boxes that
+		could never be typed into. They are hidden until the approver has
+		filled them - then they show, because the requester wants to know
+		which vehicle they got.
+		"""
+		body = script()
+		block = body[body.index("refresh(frm)"):]
+		block = block[:block.index("\n\t},")]
+		for fieldname in ("vehicle", "driver"):
+			self.assertIn(
+				'frm.toggle_display("%s", !!may_assign || !!frm.doc.%s)'
+				% (fieldname, fieldname), block,
+				"%s is drawn on a form that cannot fill it" % fieldname)
+
 	def test_the_button_is_shown_by_a_permission_check_that_answers(self):
 		"""frm.get_perm(level) alone returns nothing - the right is its second
 		argument. Asking the wrong way hid the button from approvers too."""

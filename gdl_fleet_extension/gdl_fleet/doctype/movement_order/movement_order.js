@@ -83,6 +83,13 @@ frappe.ui.form.on("Movement Order", {
 		// approvers included.
 		const may_assign = frm.get_perm(1, "write");
 		frm.toggle_display("check_availability", frm.doc.docstatus === 0 && !!may_assign);
+
+		// A requester asks for the journey, not for a vehicle of their own
+		// choosing. The two fields the approver fills stay off their form
+		// until there is something in them - once the approver has assigned,
+		// they appear, so the requester sees what they were given.
+		frm.toggle_display("vehicle", !!may_assign || !!frm.doc.vehicle);
+		frm.toggle_display("driver", !!may_assign || !!frm.doc.driver);
 	},
 
 	check_availability(frm) {
