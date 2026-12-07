@@ -56,11 +56,13 @@ NUMBER_CARDS = [
 		"color": "#FFC107",
 	},
 	{
-		"label": "Requests Awaiting a Manager",
-		"document_type": "Movement Order Request",
+		# The two menus became one, so the count follows: an order sitting in
+		# Pending Approval IS the request waiting on a manager.
+		"label": "Orders Awaiting Approval",
+		"document_type": "Movement Order",
 		"function": "Count",
 		"filters_json":
-			'[["Movement Order Request","workflow_state","=","Pending Review",false]]',
+			'[["Movement Order","workflow_state","=","Pending Approval",false]]',
 		"color": "#5E64FF",
 	},
 	{

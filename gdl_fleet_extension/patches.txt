@@ -36,3 +36,4 @@ gdl_fleet_extension.patches.v2_0.costs_below_the_service_items
 gdl_fleet_extension.patches.v2_0.vehicle_tyre_off_the_menu
 gdl_fleet_extension.patches.v2_0.workspace_in_gdl_order
 gdl_fleet_extension.patches.v2_0.backfill_next_service_due
+gdl_fleet_extension.patches.v2_0.one_movement_item_on_the_dashboard

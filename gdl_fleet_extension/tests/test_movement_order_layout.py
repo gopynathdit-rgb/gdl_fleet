@@ -102,3 +102,25 @@ class TestTheRequesterIsNotAsked(IntegrationTestCase):
 			employee_for_user,
 		)
 		self.assertIsNone(employee_for_user("Administrator"))
+
+
+class TestTheListSaysWhichOrderAndWhose(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "I asked u to show the movement order no also in
+	list. So that we can know who all created ko event order."
+
+	The list was titled by `vehicle`, which was readable only while a vehicle
+	was demanded up front. Once the approver became the one to assign it, a
+	new order had nothing to show - a row with no title at all.
+	"""
+
+	def test_the_list_is_titled_by_the_order_number(self):
+		self.assertFalse(frappe.get_meta(DOCTYPE).title_field,
+		                 "a title field hides the MO number behind it")
+
+	def test_the_requester_is_a_column(self):
+		self.assertTrue(
+			frappe.get_meta(DOCTYPE).get_field("requested_by").in_list_view,
+			"the list does not say who raised the order")
+
+	def test_the_requester_can_be_searched_for(self):
+		self.assertIn("requested_by", frappe.get_meta(DOCTYPE).search_fields or "")
