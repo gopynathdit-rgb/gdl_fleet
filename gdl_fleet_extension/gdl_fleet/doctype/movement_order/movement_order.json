@@ -17,9 +17,11 @@
   "driven_by_employee",
   "col_head_1",
   "departure_datetime",
-  "departure_odometer",
   "expected_return",
+  "departure_odometer",
   "col_head_2",
+  "from_location",
+  "destination",
   "department",
   "site",
   "requested_by",
@@ -30,13 +32,11 @@
   "col_driver_2",
   "driver_assignment",
   "sec_journey",
-  "from_location",
-  "destination",
-  "col_journey_1",
-  "additional_stops",
   "purpose",
-  "col_journey_2",
+  "additional_stops",
+  "col_journey_1",
   "usage_type",
+  "col_journey_2",
   "priority",
   "sec_dimensions",
   "cost_center",
@@ -219,12 +219,12 @@
   {
    "fieldname": "from_location",
    "fieldtype": "Data",
-   "label": "Pickup / From Location"
+   "label": "From Location"
   },
   {
    "fieldname": "destination",
    "fieldtype": "Data",
-   "label": "Destination",
+   "label": "To Location",
    "reqd": 1
   },
   {

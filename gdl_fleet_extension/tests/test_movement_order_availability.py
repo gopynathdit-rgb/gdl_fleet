@@ -81,13 +81,24 @@ class TestTheTypeIsAskedForNotImposed(IntegrationTestCase):
 		which vehicle they got.
 		"""
 		body = script()
-		block = body[body.index("refresh(frm)"):]
-		block = block[:block.index("\n\t},")]
-		for fieldname in ("vehicle", "driver"):
-			self.assertIn(
-				'frm.toggle_display("%s", !!may_assign || !!frm.doc.%s)'
-				% (fieldname, fieldname), block,
-				"%s is drawn on a form that cannot fill it" % fieldname)
+		block = body[body.index("function toggle_assigned_fields"):]
+		block = block[:block.index("\n}")]
+		self.assertIn("!!frm.doc.vehicle || (!!may_assign", block,
+		              "vehicle is drawn on a form that cannot fill it")
+		self.assertIn('frm.toggle_display("driver", !!may_assign || !!frm.doc.driver)',
+		              block, "driver is drawn on a form that cannot fill it")
+
+	def test_the_vehicle_waits_for_the_availability_check(self):
+		"""GDL, 7 Dec 2026: "Vehicle will show only after checking
+		availability". The field is where the answer lands, so it opens with
+		the answer - the approver is not left typing a plate in blind."""
+		body = script()
+		self.assertIn("frm.__gdl_availability_checked = true;", body,
+		              "nothing records that the check was made")
+		helper = body[body.index("function toggle_assigned_fields"):]
+		helper = helper[:helper.index("\n}")]
+		self.assertIn("!!frm.__gdl_availability_checked", helper,
+		              "the vehicle field does not wait for the check")
 
 	def test_the_button_is_shown_by_a_permission_check_that_answers(self):
 		"""frm.get_perm(level) alone returns nothing - the right is its second

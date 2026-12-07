@@ -85,11 +85,10 @@ frappe.ui.form.on("Movement Order", {
 		frm.toggle_display("check_availability", frm.doc.docstatus === 0 && !!may_assign);
 
 		// A requester asks for the journey, not for a vehicle of their own
-		// choosing. The two fields the approver fills stay off their form
-		// until there is something in them - once the approver has assigned,
-		// they appear, so the requester sees what they were given.
-		frm.toggle_display("vehicle", !!may_assign || !!frm.doc.vehicle);
-		frm.toggle_display("driver", !!may_assign || !!frm.doc.driver);
+		// choosing. The fields the approver fills stay off their form until
+		// there is something in them - once the approver has assigned, they
+		// appear, so the requester sees what they were given.
+		toggle_assigned_fields(frm, may_assign);
 	},
 
 	check_availability(frm) {
@@ -110,6 +109,10 @@ frappe.ui.form.on("Movement Order", {
 				vehicle_type: null,
 			},
 			callback(r) {
+				// The field is the place the answer lands, so it opens with
+				// the answer and not before it.
+				frm.__gdl_availability_checked = true;
+				toggle_assigned_fields(frm, frm.get_perm(1, "write"));
 				show_available_vehicles(frm, r.message || []);
 			},
 		});
@@ -128,6 +131,16 @@ frappe.ui.form.on("Movement Order", {
 		});
 	},
 });
+
+/* The vehicle is chosen out of what Check Availability offers, so the field
+   waits for that list. An order that already carries one shows it to
+   everybody, requesters included - that is how they learn what they got. */
+function toggle_assigned_fields(frm, may_assign) {
+	frm.toggle_display(
+		"vehicle",
+		!!frm.doc.vehicle || (!!may_assign && !!frm.__gdl_availability_checked));
+	frm.toggle_display("driver", !!may_assign || !!frm.doc.driver);
+}
 
 function show_available_vehicles(frm, rows) {
 	const where = frm.doc.site || __("any location");

@@ -1,0 +1,59 @@
+# Copyright (c) 2026, GDL and contributors
+"""Where the fields sit on the Movement Order.
+
+GDL, 7 Dec 2026: "Start date and return date should be together. and There
+should be Location from and to."
+
+Both were on the form already - the return date had the odometer wedged
+between it and the departure, and the two locations were further down under
+Journey, out of sight of the dates they belong with. A requester gives the
+window and the journey in one glance now.
+"""
+
+import json
+import os
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+DOCTYPE = "Movement Order"
+
+
+def field_order():
+	"""Read from the file, not the meta: a stale cache would hide a mistake."""
+	path = os.path.join(
+		frappe.get_app_path("gdl_fleet_extension"),
+		"gdl_fleet", "doctype", "movement_order", "movement_order.json")
+	with open(path, encoding="utf-8") as f:
+		return json.load(f)["field_order"]
+
+
+class TestTheOrderOfTheFields(IntegrationTestCase):
+	def test_the_return_follows_the_departure(self):
+		order = field_order()
+		self.assertEqual(
+			order[order.index("departure_datetime") + 1], "expected_return",
+			"something sits between the two ends of the window")
+
+	def test_the_odometer_is_left_below_them(self):
+		"""It is filled as the vehicle leaves, long after the dates."""
+		order = field_order()
+		self.assertGreater(order.index("departure_odometer"),
+		                   order.index("expected_return"))
+
+	def test_both_locations_are_up_with_the_dates(self):
+		"""Up in the head block - above the driver section, not under Journey."""
+		order = field_order()
+		head_ends = order.index("sec_driver_detail")
+		for fieldname in ("from_location", "destination"):
+			self.assertLess(order.index(fieldname), head_ends,
+			                f"{fieldname} is still buried below the head")
+
+	def test_they_read_as_from_and_to(self):
+		labels = {df.fieldname: df.label for df in frappe.get_meta(DOCTYPE).fields}
+		self.assertEqual(labels["from_location"], "From Location")
+		self.assertEqual(labels["destination"], "To Location")
+
+	def test_every_field_is_laid_out_once(self):
+		order = field_order()
+		self.assertEqual(len(order), len(set(order)))
