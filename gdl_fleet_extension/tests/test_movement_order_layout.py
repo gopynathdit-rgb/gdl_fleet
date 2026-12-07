@@ -57,3 +57,48 @@ class TestTheOrderOfTheFields(IntegrationTestCase):
 	def test_every_field_is_laid_out_once(self):
 		order = field_order()
 		self.assertEqual(len(order), len(set(order)))
+
+
+class TestTheRequesterIsNotAsked(IntegrationTestCase):
+	"""GDL, 7 Dec 2026: "why Request by showing in driver login dont need
+	that its automaticly fill that"."""
+
+	def test_requested_by_cannot_be_typed(self):
+		self.assertTrue(frappe.get_meta(DOCTYPE).get_field("requested_by").read_only)
+
+	def test_it_is_off_the_form_until_it_holds_someone(self):
+		self.assertEqual(
+			frappe.get_meta(DOCTYPE).get_field("requested_by").depends_on,
+			"eval:doc.requested_by")
+
+	def test_it_is_filled_from_whoever_saves_it(self):
+		from gdl_fleet_extension.gdl_fleet.doctype.movement_order.movement_order import (
+			employee_for_user,
+		)
+		from gdl_fleet_extension.tests.test_request_then_assign import a_request
+
+		employee = frappe.get_all(
+			"Employee", filters={"status": "Active"}, limit=1, pluck="name")
+		if not employee:
+			self.skipTest("no Employee on this site to stand behind a login")
+		employee = frappe.get_doc("Employee", employee[0])
+		user = employee.user_id
+		if not user or user == "Administrator":
+			self.skipTest("that Employee has no login of its own")
+
+		self.assertEqual(employee_for_user(user), employee.name)
+
+		frappe.set_user(user)
+		try:
+			order = a_request()
+			order.flags.ignore_permissions = True
+			order.insert()
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(order.requested_by, employee.name)
+
+	def test_administrator_leaves_it_blank_rather_than_guessing(self):
+		from gdl_fleet_extension.gdl_fleet.doctype.movement_order.movement_order import (
+			employee_for_user,
+		)
+		self.assertIsNone(employee_for_user("Administrator"))

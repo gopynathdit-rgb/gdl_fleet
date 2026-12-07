@@ -65,6 +65,9 @@ class MovementOrder(Document):
 		if not self.cost_center:
 			self.cost_center = default_cost_center()
 
+		if not self.requested_by:
+			self.requested_by = employee_for_user(frappe.session.user)
+
 	def record_approval(self):
 		"""Remember who approved this order, for the printed sign-off.
 
@@ -398,6 +401,26 @@ def get_movement_register(from_date=None, to_date=None, vehicle=None, driver=Non
 		order_by="departure_datetime desc",
 	)
 
+
+
+def employee_for_user(user: str) -> str | None:
+	"""The Employee behind a login, or None.
+
+	GDL, 7 Dec 2026: "why Request by showing in driver login dont need that
+	its automaticly fill that". A driver raising an order is the requester -
+	there was nothing to ask them. Administrator has no Employee, and a user
+	with two active records is not guessed at.
+	"""
+	if user in ("Administrator", "Guest"):
+		return None
+
+	names = frappe.get_all(
+		"Employee",
+		filters={"user_id": user, "status": "Active"},
+		pluck="name",
+		limit=2,
+	)
+	return names[0] if len(names) == 1 else None
 
 # ---------------------------------------------------------------------------
 # Movement Order Request -> Movement Order

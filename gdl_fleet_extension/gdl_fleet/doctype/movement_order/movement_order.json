@@ -170,7 +170,10 @@
    "fieldname": "requested_by",
    "fieldtype": "Link",
    "options": "Employee",
-   "label": "Requested By"
+   "label": "Requested By",
+   "read_only": 1,
+   "depends_on": "eval:doc.requested_by",
+   "description": "The employee who raised the order. Filled from whoever saves it."
   },
   {
    "collapsible": 1,
