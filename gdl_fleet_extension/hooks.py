@@ -126,6 +126,8 @@ override_doctype_class = {
 	# Lets a service be submitted with no maintenance plan behind it - see the
 	# class for what ERPNext does otherwise.
 	"Asset Maintenance Log": "gdl_fleet_extension.overrides.asset_maintenance.GDLAssetMaintenanceLog",
+	# Keeps "Report X is ready" out of the notification bell - see the class.
+	"Notification Log": "gdl_fleet_extension.overrides.notification_log.GDLNotificationLog",
 }
 
 # ---------------------------------------------------------------------------
