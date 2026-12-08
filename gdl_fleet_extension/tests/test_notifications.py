@@ -66,23 +66,25 @@ class TestFleetNotifications(IntegrationTestCase):
 			if date_field:
 				self.assertEqual(row.date_changed, date_field, f"{label} date field")
 
-	def test_the_alerts_do_not_rely_on_a_scheduler_job_of_our_own(self):
+	def test_only_what_a_date_cannot_express_gets_a_job_of_its_own(self):
 		"""Renewal and maintenance alerts are frappe Notifications.
 
-		frappe's own trigger_daily_alerts drives them, so this app adds no job
-		for them. The one job it does register is the insurance purchasing
-		sweep from CR4, which exists because a policy expires on a date whether
-		or not anyone opens the record.
-		"""
-		daily = frappe.get_hooks("scheduler_events", app_name="gdl_fleet_extension").get("daily", [])
-		self.assertEqual(
-			len(daily), 1,
-			f"expected exactly one scheduled job, found: {daily}")
-		self.assertIn("daily_fleet_purchasing", daily[0])
+		frappe's own trigger_daily_alerts drives every one that can be stated
+		as a date, and this app adds no job for those.
 
-		for job in daily:
-			self.assertNotIn("notification", job.lower(),
-			                 "alerts must stay with frappe's own trigger_daily_alerts")
+		It registers two jobs, and each exists because no date can say it.
+		The CR4 insurance purchasing sweep: a policy expires whether or not
+		anyone opens the record. And, from GDL on 8 Dec 2026 - "yes do the KM
+		alert also" - the distance half of service due: a Notification can
+		only be Days Before or Days After something, and an odometer reading
+		is neither.
+		"""
+		daily = frappe.get_hooks(
+			"scheduler_events", app_name="gdl_fleet_extension").get("daily", [])
+		self.assertEqual(sorted(daily), [
+			"gdl_fleet_extension.utils.fleet_purchase_automation.daily_fleet_purchasing",
+			"gdl_fleet_extension.utils.maintenance_alerts.daily_service_due_by_distance",
+		], f"an unexpected scheduled job appeared: {daily}")
 
 	def test_frappe_runs_the_date_based_alerts(self):
 		daily = frappe.get_hooks("scheduler_events", app_name="frappe").get("daily", [])

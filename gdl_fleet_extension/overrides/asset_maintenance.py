@@ -312,6 +312,36 @@ class GDLAssetMaintenanceLog(AssetMaintenanceLog):
 			return
 		super().update_maintenance_task()
 
+	def validate_task(self):
+		"""ERPNext v16 refuses to SAVE a log with no task on it.
+
+		validate_task() throws "Please select a Task" from validate(), so the
+		standalone service this class exists to allow stopped being savable at
+		all - not merely unsubmittable, as before. Every service record GDL
+		writes is standalone, so the whole of 2.1.1.4 went with it: no service
+		history, no next due, nothing for the Service Due list or the distance
+		alert to read.
+
+		A log that DOES name a plan is checked by ERPNext exactly as before,
+		including that the task belongs to that plan.
+		"""
+		if not (self.get("task") or self.get("asset_maintenance")):
+			return
+		super().validate_task()
+
+	def update_asset_status(self):
+		"""The same gap at the other end of on_submit().
+
+		update_asset_status() does frappe.get_doc("Asset", self.asset_name)
+		with no check, and none of GDL's vehicles is linked to an Asset, so a
+		standalone service died on "Asset None not found" the moment the task
+		guard above let it through. There is no asset status to roll back; a
+		log that names one is handled by ERPNext as before.
+		"""
+		if not self.get("asset_name"):
+			return
+		super().update_asset_status()
+
 
 # ---------------------------------------------------------------------------
 # What a vehicle brings with it, when one is picked on a service record

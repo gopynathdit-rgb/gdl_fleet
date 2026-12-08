@@ -184,3 +184,53 @@ class TestTheDueAndOverdueLists(IntegrationTestCase):
 		self.assertTrue(result["columns"])
 		self.assertTrue(any(self.vehicle.name in str(row) for row in result["result"]),
 		                "the vehicle is due but the report does not show it")
+
+
+class TestAServiceWithNoPlanBehindIt(IntegrationTestCase):
+	"""Every GDL service record is standalone, and v16 stopped them dead.
+
+	ERPNext's Asset Maintenance Log is built as a child of a maintenance plan.
+	v16 added validate_task(), which throws "Please select a Task" from
+	validate() - so a plain service visit could no longer even be SAVED, let
+	alone submitted; and update_asset_status() then looks up an Asset that a
+	GDL vehicle does not have. Both run before anything in this file can
+	happen: no saved service means no next due, nothing on the Service Due
+	list and nothing for the distance alert to read.
+
+	overrides/asset_maintenance.GDLAssetMaintenanceLog steps around both where
+	no plan is named, and leaves ERPNext's checks alone where one is.
+	"""
+
+	def setUp(self):
+		self.vehicle = new_vehicle(last_odometer=10000)
+		self.vehicle.flags.ignore_permissions = True
+		self.vehicle.insert()
+
+	def a_service(self, **kwargs):
+		values = {
+			"doctype": "Asset Maintenance Log",
+			"vehicle": self.vehicle.name,
+			"maintenance_status": "Completed",
+			"completion_date": nowdate(),
+			"odometer": 10500,
+		}
+		values.update(kwargs)
+		doc = frappe.get_doc(values)
+		doc.flags.ignore_permissions = True
+		return doc
+
+	def test_it_can_be_saved(self):
+		doc = self.a_service()
+		doc.insert()
+		self.assertTrue(doc.name)
+
+	def test_it_can_be_submitted(self):
+		doc = self.a_service()
+		doc.insert()
+		doc.submit()
+		self.assertEqual(doc.docstatus, 1)
+
+	def test_a_log_that_names_a_plan_is_still_checked_by_erpnext(self):
+		"""The guard is stepped around, not removed."""
+		doc = self.a_service(asset_maintenance="A plan that does not exist")
+		self.assertRaises(frappe.ValidationError, doc.insert)
