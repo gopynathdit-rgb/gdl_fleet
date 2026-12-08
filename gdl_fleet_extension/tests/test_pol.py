@@ -786,16 +786,12 @@ class TestPOLSafety(IntegrationTestCase):
 	def test_pol_adds_no_scheduler_job(self):
 		"""POL is driven by the documents, never by a timer.
 
-		The app's scheduled jobs are the CR4 insurance purchasing sweep and
-		the distance half of the service-due alert - see
-		test_notifications, which pins the pair. Nothing in POL may add a
-		third: a fuel figure is only ever entered by someone, so there is
-		nothing for a timer to notice.
+		The app registers exactly one scheduled job - the CR4 insurance
+		purchasing sweep - and nothing in POL may add another.
 		"""
 		daily = frappe.get_hooks("scheduler_events", app_name="gdl_fleet_extension").get("daily", [])
-		for job in daily:
-			self.assertNotIn("pol", job.lower(),
-			                 f"a POL scheduled job appeared: {job}")
+		self.assertEqual(len(daily), 1, f"an extra scheduled job appeared: {daily}")
+		self.assertNotIn("pol", daily[0].lower())
 
 
 class TestPrintedRecoupmentCarriesTheOpeningBalance(IntegrationTestCase):

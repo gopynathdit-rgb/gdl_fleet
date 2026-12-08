@@ -173,8 +173,5 @@ fixtures = [
 scheduler_events = {
 	"daily": [
 		"gdl_fleet_extension.utils.fleet_purchase_automation.daily_fleet_purchasing",
-		# The distance half of "service due" - frappe's Notification engine
-		# only fires on dates, so this raises the odometer side itself.
-		"gdl_fleet_extension.utils.maintenance_alerts.daily_service_due_by_distance",
 	]
 }
