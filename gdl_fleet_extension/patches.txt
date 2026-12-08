@@ -42,3 +42,4 @@ gdl_fleet_extension.patches.v2_0.backfill_movement_order_requester
 gdl_fleet_extension.patches.v2_0.movement_order_layout_from_the_app
 gdl_fleet_extension.patches.v2_0.backfill_requisition_date
 gdl_fleet_extension.patches.v2_0.clear_the_report_chatter
+gdl_fleet_extension.patches.v2_0.requisition_date_onto_the_saved_list

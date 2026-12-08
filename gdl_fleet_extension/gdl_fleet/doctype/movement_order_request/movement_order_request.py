@@ -15,6 +15,9 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, nowdate
 
+from gdl_fleet_extension.gdl_fleet.doctype.movement_order_passenger.movement_order_passenger import (
+	validate_passenger_rows,
+)
 from gdl_fleet_extension.utils.location_officers import (
 	expand_sites,
 	home_site_for_user,
@@ -218,14 +221,7 @@ class MovementOrderRequest(Document):
 			self.passenger_count = named
 
 	def validate_passengers(self):
-		"""A passenger row is worth nothing without a name on it."""
-		for row in self.passengers or []:
-			if not (row.passenger_name or "").strip():
-				frappe.throw(
-					_("Row {0} in Passengers / Officials has no name. "
-					  "Remove the row or name the passenger.").format(row.idx),
-					title=_("Passenger Needs a Name"),
-				)
+		validate_passenger_rows(self)
 
 	def validate_location_approver(self):
 		"""Only this location's MTO - or the head office MTO - may accept.

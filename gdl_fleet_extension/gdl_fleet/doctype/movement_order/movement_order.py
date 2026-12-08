@@ -12,6 +12,9 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, get_datetime, now_datetime, nowdate
 
+from gdl_fleet_extension.gdl_fleet.doctype.movement_order_passenger.movement_order_passenger import (
+	validate_passenger_rows,
+)
 from gdl_fleet_extension.utils.location_officers import home_site_for_user
 from gdl_fleet_extension.utils.odometer import get_last_odometer
 
@@ -25,6 +28,7 @@ UNAVAILABLE_VEHICLE_STATUSES = ("Under Maintenance", "Unavailable", "Disposed")
 class MovementOrder(Document):
 	def validate(self):
 		self.set_default_dimensions()
+		validate_passenger_rows(self)
 		self.validate_request_on_save()
 		self.validate_schedule()
 		self.set_driver_from_assignment()
