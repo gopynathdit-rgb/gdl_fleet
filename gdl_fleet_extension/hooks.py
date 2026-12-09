@@ -121,6 +121,21 @@ jinja = {
 	],
 }
 
+# ---------------------------------------------------------------------------
+# Who may read what
+#
+# A driver fills in fuel abstracts, so Fleet Driver holds write on POL
+# Abstract - but nothing scoped the list, and every driver could read every
+# depot's figures. See the module for the rule.
+# ---------------------------------------------------------------------------
+permission_query_conditions = {
+	"POL Abstract": "gdl_fleet_extension.overrides.pol_abstract.get_permission_query_conditions",
+}
+
+has_permission = {
+	"POL Abstract": "gdl_fleet_extension.overrides.pol_abstract.has_permission",
+}
+
 override_doctype_class = {
 	"Vehicle Log": "gdl_fleet_extension.overrides.vehicle_log.GDLVehicleLog",
 	# Lets a service be submitted with no maintenance plan behind it - see the
